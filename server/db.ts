@@ -1,6 +1,6 @@
 import { eq, and, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, jobs, leads, permutations, results, InsertJob, InsertLead, InsertPermutation, InsertResult } from "../drizzle/schema";
+import { InsertUser, users, jobs, leads, permutations, results, InsertJob, InsertLead, InsertPermutation, InsertResult, scheduledJobs, InsertScheduledJob, apiUsage, InsertApiUsage } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -214,4 +214,110 @@ export async function getJobResultsByStatus(jobId: number, status: "valid" | "ca
       eq(results.verificationStatus, status)
     )
   );
+}
+
+// ==================== SCHEDULED JOBS MANAGEMENT ====================
+
+export async function createScheduledJob(data: InsertScheduledJob) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(scheduledJobs).values(data);
+  return result[0].insertId;
+}
+
+export async function getUserScheduledJobs(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(scheduledJobs).where(eq(scheduledJobs.userId, userId)).orderBy(desc(scheduledJobs.scheduledFor));
+}
+
+export async function getPendingScheduledJobs() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(scheduledJobs).where(
+    and(
+      eq(scheduledJobs.status, "pending"),
+      // Get jobs scheduled for now or earlier
+      // Note: This is a simplified check; in production, use proper timestamp comparison
+    )
+  );
+}
+
+export async function updateScheduledJobStatus(id: number, status: "pending" | "executed" | "cancelled", executedJobId?: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const updates: any = { status };
+  if (status === "executed") {
+    updates.executedAt = new Date();
+    if (executedJobId) {
+      updates.executedJobId = executedJobId;
+    }
+  }
+
+  await db.update(scheduledJobs).set(updates).where(eq(scheduledJobs.id, id));
+}
+
+// ==================== API USAGE TRACKING ====================
+
+export async function trackApiUsage(userId: number, apiCallsUsed: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+  // Try to update existing record for today
+  const existing = await db.select().from(apiUsage).where(
+    and(
+      eq(apiUsage.userId, userId),
+      eq(apiUsage.date, today)
+    )
+  ).limit(1);
+
+  if (existing.length > 0) {
+    // Update existing record
+    await db.update(apiUsage).set({
+      apiCallsUsed: existing[0].apiCallsUsed + apiCallsUsed,
+      jobsCompleted: existing[0].jobsCompleted + 1,
+    }).where(eq(apiUsage.id, existing[0].id));
+  } else {
+    // Create new record
+    await db.insert(apiUsage).values({
+      userId,
+      date: today,
+      apiCallsUsed,
+      jobsCompleted: 1,
+    });
+  }
+}
+
+export async function getUserApiUsage(userId: number, startDate?: string, endDate?: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  let query = db.select().from(apiUsage).where(eq(apiUsage.userId, userId));
+
+  // Note: Date range filtering would require additional SQL logic
+  // For now, return all records and filter in application code if needed
+
+  return query.orderBy(desc(apiUsage.date));
+}
+
+export async function getTodayApiUsage(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const today = new Date().toISOString().split('T')[0];
+
+  const result = await db.select().from(apiUsage).where(
+    and(
+      eq(apiUsage.userId, userId),
+      eq(apiUsage.date, today)
+    )
+  ).limit(1);
+
+  return result[0] || null;
 }

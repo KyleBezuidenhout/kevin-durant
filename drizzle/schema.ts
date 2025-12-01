@@ -94,3 +94,36 @@ export const results = mysqlTable("results", {
 
 export type Result = typeof results.$inferSelect;
 export type InsertResult = typeof results.$inferInsert;
+
+/**
+ * Scheduled jobs table - stores jobs scheduled for future execution
+ */
+export const scheduledJobs = mysqlTable("scheduledJobs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  scheduledFor: timestamp("scheduledFor").notNull(),
+  status: mysqlEnum("status", ["pending", "executed", "cancelled"]).default("pending").notNull(),
+  jobData: text("jobData").notNull(), // JSON string of job configuration
+  executedJobId: int("executedJobId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  executedAt: timestamp("executedAt"),
+});
+
+export type ScheduledJob = typeof scheduledJobs.$inferSelect;
+export type InsertScheduledJob = typeof scheduledJobs.$inferInsert;
+
+/**
+ * API usage tracking table - tracks daily API consumption
+ */
+export const apiUsage = mysqlTable("apiUsage", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  date: varchar("date", { length: 10 }).notNull(), // YYYY-MM-DD format
+  apiCallsUsed: int("apiCallsUsed").notNull().default(0),
+  jobsCompleted: int("jobsCompleted").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ApiUsage = typeof apiUsage.$inferSelect;
+export type InsertApiUsage = typeof apiUsage.$inferInsert;

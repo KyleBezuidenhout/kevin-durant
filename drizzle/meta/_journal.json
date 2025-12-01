@@ -15,6 +15,13 @@
       "when": 1764607409150,
       "tag": "0001_legal_clea",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1764608275920,
+      "tag": "0002_crazy_malice",
+      "breakpoints": true
     }
   ]
 }

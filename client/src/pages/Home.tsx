@@ -9,6 +9,8 @@ import { Upload, Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import JobsList from "./JobsList";
+import ColumnMapping from "@/components/ColumnMapping";
+import { Link } from "wouter";
 
 interface ParsedLead {
   firstName: string;
@@ -23,12 +25,16 @@ export default function Home() {
   const [apiKey1, setApiKey1] = useState("");
   const [apiKey2, setApiKey2] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
+  const [showColumnMapping, setShowColumnMapping] = useState(false);
+  const [csvData, setCsvData] = useState<{ headers: string[]; rows: string[][] } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const createJobMutation = trpc.jobs.create.useMutation({
     onSuccess: (data) => {
       toast.success(`Job created! Processing ${data.jobId}...`);
       setCsvFile(null);
+      setCsvData(null);
+      setShowColumnMapping(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
@@ -40,7 +46,7 @@ export default function Home() {
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (!file.name.endsWith('.csv')) {
@@ -48,34 +54,44 @@ export default function Home() {
         return;
       }
       setCsvFile(file);
+
+      // Parse CSV to extract headers
+      try {
+        const text = await file.text();
+        const lines = text.split('\n').filter(line => line.trim());
+        if (lines.length < 2) {
+          toast.error("CSV must have at least a header row and one data row");
+          return;
+        }
+
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+        const rows = lines.slice(1).map(line => 
+          line.split(',').map(v => v.trim().replace(/^"|"$/g, ''))
+        );
+
+        setCsvData({ headers, rows });
+      } catch (error: any) {
+        toast.error(`Failed to parse CSV: ${error.message}`);
+      }
     }
   };
 
-  const parseCSV = (text: string): ParsedLead[] => {
-    const lines = text.split('\n').filter(line => line.trim());
-    if (lines.length < 2) {
-      throw new Error("CSV must have at least a header row and one data row");
-    }
-
-    const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-    const firstNameIdx = headers.findIndex(h => h.includes('first') && h.includes('name'));
-    const lastNameIdx = headers.findIndex(h => h.includes('last') && h.includes('name'));
-    const websiteIdx = headers.findIndex(h => h.includes('website') || h.includes('domain'));
-    const companySizeIdx = headers.findIndex(h => h.includes('company') && h.includes('size'));
-
-    if (firstNameIdx === -1 || lastNameIdx === -1 || websiteIdx === -1) {
-      throw new Error("CSV must have 'First Name', 'Last Name', and 'Company Website' columns");
-    }
+  const parseCSVWithMapping = (mapping: {
+    firstName: number;
+    lastName: number;
+    companyWebsite: number;
+    companySize?: number;
+  }): ParsedLead[] => {
+    if (!csvData) return [];
 
     const leads: ParsedLead[] = [];
-    for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, ''));
-      if (values.length > firstNameIdx && values.length > lastNameIdx && values.length > websiteIdx) {
+    for (const row of csvData.rows) {
+      if (row.length > mapping.firstName && row.length > mapping.lastName && row.length > mapping.companyWebsite) {
         leads.push({
-          firstName: values[firstNameIdx],
-          lastName: values[lastNameIdx],
-          companyWebsite: values[websiteIdx],
-          companySize: companySizeIdx !== -1 ? values[companySizeIdx] : undefined,
+          firstName: row[mapping.firstName],
+          lastName: row[mapping.lastName],
+          companyWebsite: row[mapping.companyWebsite],
+          companySize: mapping.companySize !== undefined ? row[mapping.companySize] : undefined,
         });
       }
     }
@@ -83,7 +99,7 @@ export default function Home() {
     return leads;
   };
 
-  const handleSubmit = async () => {
+  const handleNext = () => {
     if (!csvFile) {
       toast.error("Please upload a CSV file");
       return;
@@ -94,11 +110,19 @@ export default function Home() {
       return;
     }
 
+    setShowColumnMapping(true);
+  };
+
+  const handleColumnMappingConfirm = (mapping: {
+    firstName: number;
+    lastName: number;
+    companyWebsite: number;
+    companySize?: number;
+  }) => {
     setIsProcessing(true);
 
     try {
-      const text = await csvFile.text();
-      const leads = parseCSV(text);
+      const leads = parseCSVWithMapping(mapping);
 
       if (leads.length === 0) {
         toast.error("No valid leads found in CSV");
@@ -115,6 +139,10 @@ export default function Home() {
       toast.error(error.message);
       setIsProcessing(false);
     }
+  };
+
+  const handleColumnMappingCancel = () => {
+    setShowColumnMapping(false);
   };
 
   if (authLoading) {
@@ -154,26 +182,65 @@ export default function Home() {
     );
   }
 
+  if (showColumnMapping && csvData) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container py-8 max-w-6xl">
+          <div className="mb-8">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="p-2 bg-primary/10 rounded-lg">
+                <Mail className="w-6 h-6 text-primary" />
+              </div>
+              <h1 className="text-3xl font-bold text-foreground">Email Validation</h1>
+            </div>
+            <p className="text-muted-foreground">
+              Step 2: Map your CSV columns to the required fields
+            </p>
+          </div>
+
+          <ColumnMapping
+            headers={csvData.headers}
+            previewRows={csvData.rows}
+            onConfirm={handleColumnMappingConfirm}
+            onCancel={handleColumnMappingCancel}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container py-8 max-w-6xl">
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Mail className="w-6 h-6 text-primary" />
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="p-2 bg-primary/10 rounded-lg">
+                  <Mail className="w-6 h-6 text-primary" />
+                </div>
+                <h1 className="text-3xl font-bold text-foreground">Email Validation</h1>
+              </div>
+              <p className="text-muted-foreground">
+                Upload a CSV file with your leads to generate and verify email permutations
+              </p>
             </div>
-            <h1 className="text-3xl font-bold text-foreground">Email Validation</h1>
+            <div className="flex gap-2">
+              <Link href="/dashboard">
+                <Button variant="outline">API Usage</Button>
+              </Link>
+              <Link href="/scheduling">
+                <Button variant="outline">Scheduling</Button>
+              </Link>
+            </div>
           </div>
-          <p className="text-muted-foreground">
-            Upload your leads and verify emails with intelligent permutation generation
-          </p>
         </div>
 
         <Card className="mb-8">
           <CardHeader>
             <CardTitle>New Enrichment Job</CardTitle>
             <CardDescription>
-              Upload a CSV file with your leads. Required columns: First Name, Last Name, Company Website
+              Upload a CSV file with your leads. You'll map the columns in the next step.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -234,17 +301,10 @@ export default function Home() {
             <Button
               className="w-full"
               size="lg"
-              onClick={handleSubmit}
+              onClick={handleNext}
               disabled={!csvFile || !apiKey1 || isProcessing}
             >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Processing...
-                </>
-              ) : (
-                "Start Enrichment"
-              )}
+              Next: Map Columns
             </Button>
           </CardContent>
         </Card>

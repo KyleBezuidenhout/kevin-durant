@@ -175,6 +175,54 @@ export const appRouter = router({
         return { csv };
       }),
   }),
+
+  usage: router({
+    getToday: protectedProcedure.query(async ({ ctx }) => {
+      return db.getTodayApiUsage(ctx.user.id);
+    }),
+    getWeek: protectedProcedure.query(async ({ ctx }) => {
+      const usage = await db.getUserApiUsage(ctx.user.id);
+      return usage.slice(0, 7);
+    }),
+    getMonth: protectedProcedure.query(async ({ ctx }) => {
+      const usage = await db.getUserApiUsage(ctx.user.id);
+      return usage.slice(0, 30);
+    }),
+  }),
+
+  scheduling: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getUserScheduledJobs(ctx.user.id);
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        scheduledFor: z.string(),
+        jobData: z.object({
+          leads: z.array(z.object({
+            firstName: z.string(),
+            lastName: z.string(),
+            companyWebsite: z.string(),
+            companySize: z.string().optional(),
+          })),
+          apiKey1: z.string(),
+          apiKey2: z.string().optional(),
+        }),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const id = await db.createScheduledJob({
+          userId: ctx.user.id,
+          scheduledFor: new Date(input.scheduledFor),
+          jobData: JSON.stringify(input.jobData),
+        });
+        return { id };
+      }),
+    cancel: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.updateScheduledJobStatus(input.id, "cancelled");
+        return { success: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

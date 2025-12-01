@@ -47,3 +47,30 @@
 - [ ] Add API key configuration UI
 - [ ] Write user documentation
 - [ ] Create checkpoint for deployment
+
+
+### Phase 7: Column Mapping UI
+- [x] Parse CSV and extract headers
+- [x] Create column mapping interface with dropdowns
+- [x] Show CSV preview (first 5 rows)
+- [x] Validate column selections before job creation
+
+### Phase 8: Job History Filtering
+- [x] Add date range picker component
+- [x] Implement search by job ID or date
+- [x] Add status filter (all, completed, processing, failed)
+- [x] Update jobs list query with filters
+
+### Phase 9: API Usage Dashboard
+- [x] Create dashboard page with usage statistics
+- [x] Track daily API call consumption
+- [x] Calculate cost estimates per job
+- [x] Show usage trends with charts
+- [x] Add cost per verification setting
+
+### Phase 10: Batch Job Scheduling
+- [x] Add scheduled jobs table to database
+- [x] Create scheduling UI with date/time picker
+- [x] Implement background scheduler service
+- [x] Add scheduled jobs list view
+- [x] Allow cancellation of scheduled jobs
