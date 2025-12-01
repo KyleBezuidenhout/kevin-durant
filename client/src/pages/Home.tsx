@@ -216,14 +216,7 @@ export default function Home() {
                 Upload a CSV file with your leads to generate and verify email permutations
               </p>
             </div>
-            <div className="flex gap-2">
-              <Link href="/dashboard">
-                <Button variant="outline">API Usage</Button>
-              </Link>
-              <Link href="/scheduling">
-                <Button variant="outline">Scheduling</Button>
-              </Link>
-            </div>
+
           </div>
         </div>
 
@@ -270,6 +263,16 @@ export default function Home() {
             >
               Next: Map Columns
             </Button>
+            
+            <Link href="/scheduling" className="block">
+              <Button
+                className="w-full"
+                size="lg"
+                variant="outline"
+              >
+                Schedule Enrichment
+              </Button>
+            </Link>
           </CardContent>
         </Card>
 

@@ -83,3 +83,9 @@
 - [x] Remove API key input fields from Scheduling page
 - [x] Update VerificationService to automatically use both keys in round-robin
 - [x] Test end-to-end workflow without API key inputs
+
+
+### Phase 12: UI Refinements
+- [x] Remove "API Usage" button from header (keep /dashboard route accessible)
+- [x] Move "Schedule Enrichment" button below "Next: Map Columns"
+- [x] Style "Schedule Enrichment" button to match "Next: Map Columns" (green, full width)
