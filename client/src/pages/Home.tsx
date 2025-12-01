@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
-import { Upload, Mail, Loader2, CheckCircle2 } from "lucide-react";
+import { Upload, Mail, Loader2, CheckCircle2, AlertCircle, CloudUpload } from "lucide-react";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import JobsList from "./JobsList";
@@ -23,6 +23,8 @@ export default function Home() {
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [csvStats, setCsvStats] = useState<{ rows: number; columns: number } | null>(null);
+  const [csvError, setCsvError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showColumnMapping, setShowColumnMapping] = useState(false);
   const [csvData, setCsvData] = useState<{ headers: string[]; rows: string[][] } | null>(null);
@@ -45,35 +47,83 @@ export default function Home() {
     },
   });
 
+  const processFile = async (file: File) => {
+    setCsvError(null);
+    setCsvStats(null);
+    
+    if (!file.name.endsWith('.csv')) {
+      setCsvError("Invalid file format. Please upload a CSV file (.csv extension required).");
+      return;
+    }
+
+    if (file.size === 0) {
+      setCsvError("Empty file detected. Please upload a CSV file with data.");
+      return;
+    }
+
+    setCsvFile(file);
+
+    try {
+      const text = await file.text();
+      const lines = text.split('\n').filter(line => line.trim());
+      
+      if (lines.length === 0) {
+        setCsvError("Empty CSV file. Please add data to your CSV file.");
+        setCsvFile(null);
+        return;
+      }
+
+      if (lines.length < 2) {
+        setCsvError("CSV must have at least a header row and one data row. Please add lead data.");
+        setCsvFile(null);
+        return;
+      }
+
+      const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+      
+      if (headers.length === 0 || headers.every(h => !h)) {
+        setCsvError("No column headers detected. Please ensure your CSV has a header row.");
+        setCsvFile(null);
+        return;
+      }
+
+      const rows = lines.slice(1).map(line => 
+        line.split(',').map(v => v.trim().replace(/^"|"$/g, ''))
+      );
+
+      setCsvData({ headers, rows });
+      setCsvStats({ rows: rows.length, columns: headers.length });
+    } catch (error: any) {
+      setCsvError(`Failed to parse CSV: ${error.message}. Please check your file format.`);
+      setCsvFile(null);
+    }
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (!file.name.endsWith('.csv')) {
-        toast.error("Please upload a CSV file");
-        return;
-      }
-      setCsvFile(file);
-
-      // Parse CSV to extract headers
-      try {
-        const text = await file.text();
-        const lines = text.split('\n').filter(line => line.trim());
-        if (lines.length < 2) {
-          toast.error("CSV must have at least a header row and one data row");
-          return;
-        }
-
-          const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"/g, ''));
-        const rows = lines.slice(1).map(line => 
-          line.split(',').map(v => v.trim().replace(/^"|"/g, ''))
-        );
-
-        setCsvData({ headers, rows });
-        setCsvStats({ rows: rows.length, columns: headers.length });
-      } catch (error: any) {
-        toast.error(`Failed to parse CSV: ${error.message}`);
-      }
+      await processFile(file);
     }
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await processFile(file);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
   };
 
   const parseCSVWithMapping = (mapping: {
@@ -250,6 +300,18 @@ export default function Home() {
                   <Upload className="w-4 h-4" />
                 </Button>
               </div>
+              
+              {/* Error State */}
+              {csvError && (
+                <div className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-md">
+                  <AlertCircle className="w-4 h-4 text-red-500 mt-0.5" />
+                  <p className="text-sm text-red-500 font-medium">
+                    {csvError}
+                  </p>
+                </div>
+              )}
+
+              {/* Success State */}
               {csvFile && csvStats && (
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
@@ -263,6 +325,33 @@ export default function Home() {
                   </div>
                 </div>
               )}
+
+              {/* Drag and Drop Zone */}
+              <div
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                className={`
+                  mt-4 border-2 border-dashed rounded-lg p-8 text-center transition-colors
+                  ${
+                    isDragging
+                      ? 'border-green-500 bg-green-500/10'
+                      : 'border-border hover:border-green-500/50 hover:bg-green-500/5'
+                  }
+                  ${isProcessing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                `}
+                onClick={() => !isProcessing && fileInputRef.current?.click()}
+              >
+                <CloudUpload className={`w-12 h-12 mx-auto mb-3 ${
+                  isDragging ? 'text-green-500' : 'text-muted-foreground'
+                }`} />
+                <p className="text-sm font-medium text-foreground mb-1">
+                  {isDragging ? 'Drop your CSV file here' : 'Drag and drop your CSV file here'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  or click to browse
+                </p>
+              </div>
             </div>
 
             <Button

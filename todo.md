@@ -97,3 +97,14 @@
 - [x] Display detected column count
 - [x] Show success checkmark icon
 - [x] Style feedback message with green accent
+
+
+### Phase 14: Error State Feedback & Drag-and-Drop Upload
+- [x] Add error state for empty CSV files
+- [x] Add error state for missing headers
+- [x] Add error state for invalid CSV format
+- [x] Display red warning messages with specific fix guidance
+- [x] Implement drag-and-drop upload zone below Choose File button
+- [x] Add drag-over visual feedback (border highlight)
+- [x] Handle file drop events
+- [x] Maintain existing Choose File functionality
