@@ -213,7 +213,7 @@ export default function Home() {
                 <h1 className="text-3xl font-bold text-foreground">Email Validation</h1>
               </div>
               <p className="text-muted-foreground">
-                Upload a CSV file with your leads to and we'll find and verify their email
+                Upload a CSV file with your lead's first name, last name, and website - then we'll find and verify their email.
               </p>
             </div>
 
