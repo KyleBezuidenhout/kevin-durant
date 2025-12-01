@@ -130,3 +130,13 @@
 - [x] Add toast notification when user is on the page during job completion
 - [x] Test notifications for completed, failed, and cancelled jobs
 - [ ] Add notification icon/badge in header showing unread notifications
+
+
+### Phase 17: MX Record Column in CSV Export
+- [x] Add mxRecord field to results table schema
+- [x] Update verification service to extract MX record from API response
+- [x] Store MX record in results table when creating results
+- [x] Add "MX Record" column to CSV export headers
+- [x] Include MX record values in CSV export rows
+- [x] Test MX record capture with sample verification
+- [x] Verify MX column appears in exported CSV files

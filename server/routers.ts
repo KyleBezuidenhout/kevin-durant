@@ -166,7 +166,7 @@ export const appRouter = router({
           results = await db.getJobResults(input.jobId);
         }
 
-        // Generate CSV with all original columns + Email + Verification Status
+        // Generate CSV with all original columns + Email + Verification Status + MX Record
         let headers: string[] = [];
         let rows: string[][] = [];
 
@@ -175,10 +175,10 @@ export const appRouter = router({
           const originalData = JSON.parse(results[0].originalData);
           const originalHeaders = Object.keys(originalData);
           
-          // Headers: all original columns + Email + Verification Status
-          headers = [...originalHeaders, 'Email', 'Verification Status'];
+          // Headers: all original columns + Email + Verification Status + MX Record
+          headers = [...originalHeaders, 'Email', 'Verification Status', 'MX Record'];
           
-          // Rows: all original values + email + status
+          // Rows: all original values + email + status + mx
           rows = results.map(r => {
             const original = r.originalData ? JSON.parse(r.originalData) : {};
             const originalValues = originalHeaders.map(h => original[h] || '');
@@ -186,11 +186,12 @@ export const appRouter = router({
               ...originalValues,
               r.email || 'no email found',
               r.verificationStatus,
+              r.mxRecord || '',
             ];
           });
         } else {
           // Fallback to basic columns if no originalData
-          headers = ['First Name', 'Last Name', 'Company Website', 'Company Size', 'Email', 'Verification Status'];
+          headers = ['First Name', 'Last Name', 'Company Website', 'Company Size', 'Email', 'Verification Status', 'MX Record'];
           rows = results.map(r => [
             r.firstName,
             r.lastName,
@@ -198,6 +199,7 @@ export const appRouter = router({
             r.companySize || '',
             r.email || 'no email found',
             r.verificationStatus,
+            r.mxRecord || '',
           ]);
         }
 
@@ -358,6 +360,7 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
             pattern: result.pattern,
             score: result.score,
             verificationStatus: result.status,
+            mxRecord: result.mx || null,
           });
         } else {
           // No valid or catch-all found
@@ -375,6 +378,7 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
             pattern: null,
             score: null,
             verificationStatus: 'invalid',
+            mxRecord: null,
           });
         }
 

@@ -1,0 +1,1 @@
+ALTER TABLE `results` ADD `mxRecord` varchar(500);

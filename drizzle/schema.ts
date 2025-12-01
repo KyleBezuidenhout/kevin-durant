@@ -92,6 +92,7 @@ export const results = mysqlTable("results", {
   pattern: varchar("pattern", { length: 100 }),
   score: int("score"),
   verificationStatus: mysqlEnum("verificationStatus", ["valid", "catch-all", "invalid"]).notNull(),
+  mxRecord: varchar("mxRecord", { length: 500 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

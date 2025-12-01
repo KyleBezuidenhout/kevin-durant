@@ -12,6 +12,7 @@ export interface VerificationResult {
   message?: string;
   user?: string;
   domain?: string;
+  mx?: string;
 }
 
 interface ApiKey {
@@ -170,6 +171,7 @@ class VerificationService {
         message: response.data.message?.toString(),
         user: response.data.user?.toString(),
         domain: response.data.domain?.toString(),
+        mx: response.data.mx?.toString(),
       };
     } catch (error: any) {
       console.error(`[Verification] Error verifying ${email}:`, error.message);
@@ -195,6 +197,7 @@ class VerificationService {
     status: 'valid' | 'catch-all' | 'invalid';
     code?: string;
     message?: string;
+    mx?: string;
     apiCallsUsed: number;
   } | null> {
     let bestCatchAll: {
@@ -204,6 +207,7 @@ class VerificationService {
       status: 'catch-all';
       code?: string;
       message?: string;
+      mx?: string;
     } | null = null;
 
     let apiCallsUsed = 0;
@@ -222,6 +226,7 @@ class VerificationService {
           status: 'valid',
           code: result.code,
           message: result.message,
+          mx: result.mx,
           apiCallsUsed,
         };
       }
@@ -236,6 +241,7 @@ class VerificationService {
             status: 'catch-all',
             code: result.code,
             message: result.message,
+            mx: result.mx,
           };
         }
       }
