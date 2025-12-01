@@ -24,6 +24,7 @@ export type InsertUser = typeof users.$inferInsert;
 export const jobs = mysqlTable("jobs", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
+  filename: varchar("filename", { length: 500 }),
   status: mysqlEnum("status", ["pending", "processing", "completed", "failed", "cancelled"]).default("pending").notNull(),
   totalLeads: int("totalLeads").notNull().default(0),
   processedLeads: int("processedLeads").notNull().default(0),
@@ -49,6 +50,7 @@ export const leads = mysqlTable("leads", {
   lastName: varchar("lastName", { length: 255 }).notNull(),
   companyWebsite: varchar("companyWebsite", { length: 500 }).notNull(),
   companySize: varchar("companySize", { length: 50 }),
+  originalData: text("originalData"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
@@ -85,6 +87,7 @@ export const results = mysqlTable("results", {
   lastName: varchar("lastName", { length: 255 }).notNull(),
   companyWebsite: varchar("companyWebsite", { length: 500 }).notNull(),
   companySize: varchar("companySize", { length: 50 }),
+  originalData: text("originalData"),
   email: varchar("email", { length: 320 }),
   pattern: varchar("pattern", { length: 100 }),
   score: int("score"),

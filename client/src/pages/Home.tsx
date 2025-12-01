@@ -131,17 +131,24 @@ export default function Home() {
     lastName: number;
     companyWebsite: number;
     companySize?: number;
-  }): ParsedLead[] => {
+  }): any[] => {
     if (!csvData) return [];
 
-    const leads: ParsedLead[] = [];
+    const leads: any[] = [];
     for (const row of csvData.rows) {
       if (row.length > mapping.firstName && row.length > mapping.lastName && row.length > mapping.companyWebsite) {
+        // Create originalData object with all CSV columns
+        const originalData: Record<string, string> = {};
+        csvData.headers.forEach((header, index) => {
+          originalData[header] = row[index] || '';
+        });
+
         leads.push({
           firstName: row[mapping.firstName],
           lastName: row[mapping.lastName],
           companyWebsite: row[mapping.companyWebsite],
           companySize: mapping.companySize !== undefined ? row[mapping.companySize] : undefined,
+          originalData,
         });
       }
     }
@@ -176,6 +183,7 @@ export default function Home() {
       }
 
       createJobMutation.mutate({
+        filename: csvFile?.name,
         leads,
       });
     } catch (error: any) {

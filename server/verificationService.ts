@@ -195,6 +195,7 @@ class VerificationService {
     status: 'valid' | 'catch-all' | 'invalid';
     code?: string;
     message?: string;
+    apiCallsUsed: number;
   } | null> {
     let bestCatchAll: {
       email: string;
@@ -205,8 +206,11 @@ class VerificationService {
       message?: string;
     } | null = null;
 
+    let apiCallsUsed = 0;
+
     // Verify permutations in order (highest score first)
     for (const perm of permutations) {
+      apiCallsUsed++;
       const result = await this.verifyEmail(perm.email);
 
       if (result.status === 'valid') {
@@ -218,6 +222,7 @@ class VerificationService {
           status: 'valid',
           code: result.code,
           message: result.message,
+          apiCallsUsed,
         };
       }
 
@@ -240,7 +245,10 @@ class VerificationService {
 
     // No valid found, return best catch-all if available
     if (bestCatchAll) {
-      return bestCatchAll;
+      return {
+        ...bestCatchAll,
+        apiCallsUsed,
+      };
     }
 
     // No valid or catch-all found

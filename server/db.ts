@@ -90,13 +90,14 @@ export async function getUserByOpenId(openId: string) {
 
 // ==================== JOB MANAGEMENT ====================
 
-export async function createJob(userId: number, totalLeads: number) {
+export async function createJob(userId: number, totalLeads: number, filename?: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
   const result = await db.insert(jobs).values({
     userId,
     totalLeads,
+    filename: filename || null,
     status: "pending",
   });
 

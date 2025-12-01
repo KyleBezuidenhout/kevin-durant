@@ -28,15 +28,17 @@ export const appRouter = router({
     // Create a new enrichment job
     create: protectedProcedure
       .input(z.object({
+        filename: z.string().optional(),
         leads: z.array(z.object({
           firstName: z.string(),
           lastName: z.string(),
           companyWebsite: z.string(),
           companySize: z.string().optional(),
+          originalData: z.record(z.string(), z.any()).optional(),
         })),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { leads } = input;
+        const { leads, filename } = input;
         
         const apiKey1 = process.env.MAIL_TESTER_API_KEY_1;
         const apiKey2 = process.env.MAIL_TESTER_API_KEY_2;
@@ -49,7 +51,7 @@ export const appRouter = router({
         }
 
         // Create job
-        const jobId = await db.createJob(ctx.user.id, leads.length);
+        const jobId = await db.createJob(ctx.user.id, leads.length, filename);
 
         // Store leads
         const leadsData = leads.map(lead => ({
@@ -58,6 +60,7 @@ export const appRouter = router({
           lastName: lead.lastName,
           companyWebsite: lead.companyWebsite,
           companySize: lead.companySize || null,
+          originalData: lead.originalData ? JSON.stringify(lead.originalData) : null,
         }));
         await db.createLeads(leadsData);
 
@@ -163,17 +166,40 @@ export const appRouter = router({
           results = await db.getJobResults(input.jobId);
         }
 
-        // Generate CSV
-        const headers = ['First Name', 'Last Name', 'Company Website', 'Company Size', 'Email', 'Pattern Used', 'Verification Status'];
-        const rows = results.map(r => [
-          r.firstName,
-          r.lastName,
-          r.companyWebsite,
-          r.companySize || '',
-          r.email || 'no email found',
-          r.pattern || '-',
-          r.verificationStatus,
-        ]);
+        // Generate CSV with all original columns + Email + Verification Status
+        let headers: string[] = [];
+        let rows: string[][] = [];
+
+        if (results.length > 0 && results[0].originalData) {
+          // Parse originalData from first result to get column names
+          const originalData = JSON.parse(results[0].originalData);
+          const originalHeaders = Object.keys(originalData);
+          
+          // Headers: all original columns + Email + Verification Status
+          headers = [...originalHeaders, 'Email', 'Verification Status'];
+          
+          // Rows: all original values + email + status
+          rows = results.map(r => {
+            const original = r.originalData ? JSON.parse(r.originalData) : {};
+            const originalValues = originalHeaders.map(h => original[h] || '');
+            return [
+              ...originalValues,
+              r.email || 'no email found',
+              r.verificationStatus,
+            ];
+          });
+        } else {
+          // Fallback to basic columns if no originalData
+          headers = ['First Name', 'Last Name', 'Company Website', 'Company Size', 'Email', 'Verification Status'];
+          rows = results.map(r => [
+            r.firstName,
+            r.lastName,
+            r.companyWebsite,
+            r.companySize || '',
+            r.email || 'no email found',
+            r.verificationStatus,
+          ]);
+        }
 
         const csv = [
           headers.join(','),
@@ -282,8 +308,13 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
         // Verify permutations (smart logic: stop at first valid, or return best catch-all)
         const result = await verificationService.verifyPermutations(permutations);
 
-        // Track API calls (we checked up to 26 permutations, but may have stopped early)
-        apiCallsUsed += permutations.length; // Conservative estimate
+        // Track actual API calls used (not all 26 permutations!)
+        if (result) {
+          apiCallsUsed += result.apiCallsUsed;
+        } else {
+          // No valid or catch-all found, all 26 were checked
+          apiCallsUsed += permutations.length;
+        }
 
         if (result) {
           // Found valid or catch-all
@@ -300,6 +331,7 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
             lastName: lead.lastName,
             companyWebsite: lead.companyWebsite,
             companySize: lead.companySize,
+            originalData: lead.originalData,
             email: result.email,
             pattern: result.pattern,
             score: result.score,
@@ -316,6 +348,7 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
             lastName: lead.lastName,
             companyWebsite: lead.companyWebsite,
             companySize: lead.companySize,
+            originalData: lead.originalData,
             email: null,
             pattern: null,
             score: null,

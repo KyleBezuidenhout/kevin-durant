@@ -223,7 +223,7 @@ function preprocessName(name: string): string {
 /**
  * Preprocesses domain (extract clean domain from URL)
  */
-function preprocessDomain(website: string): string {
+export function preprocessDomain(website: string): string {
   if (!website) return '';
   
   let domain = website.toString().trim().toLowerCase();

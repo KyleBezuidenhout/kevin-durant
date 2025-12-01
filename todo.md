@@ -108,3 +108,13 @@
 - [x] Add drag-over visual feedback (border highlight)
 - [x] Handle file drop events
 - [x] Maintain existing Choose File functionality
+
+
+### Phase 15: Critical Fixes & Verification
+- [x] 1. Preserve all original CSV columns in export (add only Email + Verification Status)
+- [x] 2. Verify verification stop logic works correctly ✅ CONFIRMED (stops at first valid)
+- [x] 3. Confirm unique lead tracking with 26 permutations ✅ CONFIRMED (1 result per lead)
+- [x] 4. Change job name in UI to match uploaded CSV filename
+- [x] 5. Verify all results are saved to database with CSVs ✅ CONFIRMED (jobs, leads, results, api_usage tables)
+- [x] 6. Document how to access API usage data after publish ✅ Access at https://your-domain.com/dashboard
+- [x] 7. Analyze and fix scalability/cost/speed issues ✅ FIXED (API call tracking bug - was counting 26 instead of actual calls)

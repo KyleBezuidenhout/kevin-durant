@@ -278,7 +278,7 @@ export default function JobsList() {
                     <div className="flex items-center gap-3">
                       {getStatusIcon(job.status)}
                       <div>
-                        <CardTitle className="text-lg">Job #{job.id}</CardTitle>
+                        <CardTitle className="text-lg">{job.filename || `Job #${job.id}`}</CardTitle>
                         <CardDescription>
                           {formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}
                         </CardDescription>
