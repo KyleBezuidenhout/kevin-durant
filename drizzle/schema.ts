@@ -1,17 +1,10 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, decimal } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
  */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -25,4 +18,79 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Enrichment jobs table - tracks the status of each lead enrichment job
+ */
+export const jobs = mysqlTable("jobs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  status: mysqlEnum("status", ["pending", "processing", "completed", "failed", "cancelled"]).default("pending").notNull(),
+  totalLeads: int("totalLeads").notNull().default(0),
+  processedLeads: int("processedLeads").notNull().default(0),
+  validCount: int("validCount").notNull().default(0),
+  catchAllCount: int("catchAllCount").notNull().default(0),
+  invalidCount: int("invalidCount").notNull().default(0),
+  apiCallsUsed: int("apiCallsUsed").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  completedAt: timestamp("completedAt"),
+});
+
+export type Job = typeof jobs.$inferSelect;
+export type InsertJob = typeof jobs.$inferInsert;
+
+/**
+ * Input leads table - stores the raw lead data uploaded by the user
+ */
+export const leads = mysqlTable("leads", {
+  id: int("id").autoincrement().primaryKey(),
+  jobId: int("jobId").notNull(),
+  firstName: varchar("firstName", { length: 255 }).notNull(),
+  lastName: varchar("lastName", { length: 255 }).notNull(),
+  companyWebsite: varchar("companyWebsite", { length: 500 }).notNull(),
+  companySize: varchar("companySize", { length: 50 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Lead = typeof leads.$inferSelect;
+export type InsertLead = typeof leads.$inferInsert;
+
+/**
+ * Email permutations table - stores all generated email permutations with scores
+ */
+export const permutations = mysqlTable("permutations", {
+  id: int("id").autoincrement().primaryKey(),
+  leadId: int("leadId").notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  pattern: varchar("pattern", { length: 100 }).notNull(),
+  score: int("score").notNull(),
+  verificationStatus: mysqlEnum("verificationStatus", ["pending", "valid", "invalid", "catch-all", "unknown"]).default("pending").notNull(),
+  verificationCode: varchar("verificationCode", { length: 50 }),
+  verificationMessage: text("verificationMessage"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  verifiedAt: timestamp("verifiedAt"),
+});
+
+export type Permutation = typeof permutations.$inferSelect;
+export type InsertPermutation = typeof permutations.$inferInsert;
+
+/**
+ * Results table - stores the final best email found for each lead
+ */
+export const results = mysqlTable("results", {
+  id: int("id").autoincrement().primaryKey(),
+  jobId: int("jobId").notNull(),
+  leadId: int("leadId").notNull(),
+  firstName: varchar("firstName", { length: 255 }).notNull(),
+  lastName: varchar("lastName", { length: 255 }).notNull(),
+  companyWebsite: varchar("companyWebsite", { length: 500 }).notNull(),
+  companySize: varchar("companySize", { length: 50 }),
+  email: varchar("email", { length: 320 }),
+  pattern: varchar("pattern", { length: 100 }),
+  score: int("score"),
+  verificationStatus: mysqlEnum("verificationStatus", ["valid", "catch-all", "invalid"]).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Result = typeof results.$inferSelect;
+export type InsertResult = typeof results.$inferInsert;

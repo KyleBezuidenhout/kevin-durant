@@ -1,0 +1,49 @@
+# Lead Enrichment MVP - TODO
+
+## Core Features
+
+### Phase 1: Database Schema & Backend Foundation
+- [x] Create jobs table to track enrichment jobs (status, progress, timestamps)
+- [x] Create leads table to store input lead data (firstName, lastName, website, companySize)
+- [x] Create permutations table to store generated email permutations with scores
+- [x] Create results table to store final verified emails per lead
+- [x] Add database helper functions for job management
+- [x] Add database helper functions for lead and permutation management
+
+### Phase 2: Email Permutation Logic
+- [x] Implement 26 email pattern generation logic
+- [x] Implement company-size-based dynamic scoring (1-50, 51-500, 501+)
+- [x] Create pattern prevalence map with all 26 patterns
+- [x] Add name preprocessing (lowercase, trim)
+- [x] Add domain preprocessing (extract clean domain from URL)
+
+### Phase 3: Mail Tester Ninja API Integration
+- [x] Create API client with dual-key rotation support
+- [x] Implement rate limiting (35 emails/30s per Starter key)
+- [x] Implement smart verification logic (stop at first valid)
+- [x] Handle catch-all detection and scoring
+- [x] Add error handling and retry logic
+- [x] Create background job processor for verification queue
+
+### Phase 4: Frontend UI
+- [x] Design and implement landing page with upload interface
+- [x] Create CSV file upload component
+- [x] Create job status dashboard with real-time progress
+- [x] Implement results display with categorization (valid/catch-all/invalid)
+- [x] Add CSV export buttons (Export All, Export Valid, Export Catch-All, Export Invalid)
+- [x] Add dark theme UI matching the screenshot style
+
+### Phase 5: Integration & Testing
+- [ ] Test end-to-end workflow with sample data
+- [ ] Verify dual API key rotation works correctly
+- [ ] Test smart verification stops at first valid
+- [ ] Test catch-all fallback with highest score selection
+- [ ] Verify CSV exports contain correct data
+- [ ] Test with 100+ leads to ensure performance
+
+### Phase 6: Final Polish & Deployment
+- [ ] Add loading states and error messages
+- [ ] Implement job cancellation feature
+- [ ] Add API key configuration UI
+- [ ] Write user documentation
+- [ ] Create checkpoint for deployment

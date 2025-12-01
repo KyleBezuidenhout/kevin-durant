@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, jobs, leads, permutations, results, InsertJob, InsertLead, InsertPermutation, InsertResult } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -89,4 +88,130 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ==================== JOB MANAGEMENT ====================
+
+export async function createJob(userId: number, totalLeads: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(jobs).values({
+    userId,
+    totalLeads,
+    status: "pending",
+  });
+
+  return result[0].insertId;
+}
+
+export async function getJobById(jobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.select().from(jobs).where(eq(jobs.id, jobId)).limit(1);
+  return result[0];
+}
+
+export async function getUserJobs(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(jobs).where(eq(jobs.userId, userId)).orderBy(desc(jobs.createdAt));
+}
+
+export async function updateJobProgress(jobId: number, updates: {
+  processedLeads?: number;
+  validCount?: number;
+  catchAllCount?: number;
+  invalidCount?: number;
+  apiCallsUsed?: number;
+  status?: "pending" | "processing" | "completed" | "failed" | "cancelled";
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(jobs).set(updates).where(eq(jobs.id, jobId));
+}
+
+export async function completeJob(jobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(jobs).set({
+    status: "completed",
+    completedAt: new Date(),
+  }).where(eq(jobs.id, jobId));
+}
+
+// ==================== LEAD MANAGEMENT ====================
+
+export async function createLeads(leadsData: InsertLead[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(leads).values(leadsData);
+}
+
+export async function getJobLeads(jobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(leads).where(eq(leads.jobId, jobId));
+}
+
+// ==================== PERMUTATION MANAGEMENT ====================
+
+export async function createPermutations(permutationsData: InsertPermutation[]) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(permutations).values(permutationsData);
+}
+
+export async function getLeadPermutations(leadId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(permutations).where(eq(permutations.leadId, leadId));
+}
+
+export async function updatePermutationVerification(permutationId: number, verification: {
+  verificationStatus: "valid" | "invalid" | "catch-all" | "unknown";
+  verificationCode?: string;
+  verificationMessage?: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(permutations).set({
+    ...verification,
+    verifiedAt: new Date(),
+  }).where(eq(permutations.id, permutationId));
+}
+
+// ==================== RESULTS MANAGEMENT ====================
+
+export async function createResult(resultData: InsertResult) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(results).values(resultData);
+}
+
+export async function getJobResults(jobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(results).where(eq(results.jobId, jobId));
+}
+
+export async function getJobResultsByStatus(jobId: number, status: "valid" | "catch-all" | "invalid") {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(results).where(
+    and(
+      eq(results.jobId, jobId),
+      eq(results.verificationStatus, status)
+    )
+  );
+}

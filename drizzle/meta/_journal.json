@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "mysql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1764607343672,
+      "tag": "0000_mushy_doctor_spectrum",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1764607409150,
+      "tag": "0001_legal_clea",
+      "breakpoints": true
+    }
+  ]
 }
