@@ -89,3 +89,11 @@
 - [x] Remove "API Usage" button from header (keep /dashboard route accessible)
 - [x] Move "Schedule Enrichment" button below "Next: Map Columns"
 - [x] Style "Schedule Enrichment" button to match "Next: Map Columns" (green, full width)
+
+
+### Phase 13: CSV Validation Feedback
+- [x] Add file validation feedback after CSV upload
+- [x] Display row count (total leads detected)
+- [x] Display detected column count
+- [x] Show success checkmark icon
+- [x] Style feedback message with green accent

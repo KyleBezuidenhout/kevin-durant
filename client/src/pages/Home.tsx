@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
-import { Upload, Mail, Loader2 } from "lucide-react";
+import { Upload, Mail, Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import JobsList from "./JobsList";
@@ -22,6 +22,7 @@ interface ParsedLead {
 export default function Home() {
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvStats, setCsvStats] = useState<{ rows: number; columns: number } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [showColumnMapping, setShowColumnMapping] = useState(false);
   const [csvData, setCsvData] = useState<{ headers: string[]; rows: string[][] } | null>(null);
@@ -62,12 +63,13 @@ export default function Home() {
           return;
         }
 
-        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+          const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"/g, ''));
         const rows = lines.slice(1).map(line => 
-          line.split(',').map(v => v.trim().replace(/^"|"$/g, ''))
+          line.split(',').map(v => v.trim().replace(/^"|"/g, ''))
         );
 
         setCsvData({ headers, rows });
+        setCsvStats({ rows: rows.length, columns: headers.length });
       } catch (error: any) {
         toast.error(`Failed to parse CSV: ${error.message}`);
       }
@@ -248,10 +250,18 @@ export default function Home() {
                   <Upload className="w-4 h-4" />
                 </Button>
               </div>
-              {csvFile && (
-                <p className="text-sm text-muted-foreground">
-                  Selected: {csvFile.name} ({(csvFile.size / 1024).toFixed(2)} KB)
-                </p>
+              {csvFile && csvStats && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    Selected: {csvFile.name} ({(csvFile.size / 1024).toFixed(2)} KB)
+                  </p>
+                  <div className="flex items-center gap-2 p-3 bg-green-500/10 border border-green-500/20 rounded-md">
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    <p className="text-sm text-green-500 font-medium">
+                      {csvStats.rows} leads detected with {csvStats.columns} columns
+                    </p>
+                  </div>
+                </div>
               )}
             </div>
 
