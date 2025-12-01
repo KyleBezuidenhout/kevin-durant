@@ -74,3 +74,12 @@
 - [x] Implement background scheduler service
 - [x] Add scheduled jobs list view
 - [x] Allow cancellation of scheduled jobs
+
+
+### Phase 11: White-Label Configuration
+- [x] Add MAIL_TESTER_API_KEY_1 and MAIL_TESTER_API_KEY_2 to environment variables
+- [x] Update backend routers to use environment variables instead of user input
+- [x] Remove API key input fields from Home page
+- [x] Remove API key input fields from Scheduling page
+- [x] Update VerificationService to automatically use both keys in round-robin
+- [x] Test end-to-end workflow without API key inputs

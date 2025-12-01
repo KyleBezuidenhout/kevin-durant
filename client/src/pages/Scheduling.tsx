@@ -13,8 +13,6 @@ import { format } from "date-fns";
 export default function Scheduling() {
   const { user } = useAuth();
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [apiKey1, setApiKey1] = useState("");
-  const [apiKey2, setApiKey2] = useState("");
   const [scheduledDate, setScheduledDate] = useState("");
   const [scheduledTime, setScheduledTime] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -59,7 +57,7 @@ export default function Scheduling() {
   };
 
   const handleSchedule = async () => {
-    if (!csvFile || !apiKey1 || !scheduledDate || !scheduledTime) {
+    if (!csvFile || !scheduledDate || !scheduledTime) {
       toast.error("Please fill in all required fields");
       return;
     }
@@ -84,8 +82,6 @@ export default function Scheduling() {
         scheduledFor: scheduledFor.toISOString(),
         jobData: {
           leads,
-          apiKey1,
-          apiKey2: apiKey2 || undefined,
         },
       });
     } catch (error: any) {
@@ -190,35 +186,11 @@ export default function Scheduling() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="api-key-1">Mail Tester Ninja API Key 1 *</Label>
-              <Input
-                id="api-key-1"
-                type="password"
-                placeholder="sub_1SYb0gAJu6gy4fiYgzbuups6"
-                value={apiKey1}
-                onChange={(e) => setApiKey1(e.target.value)}
-                disabled={scheduleJobMutation.isPending}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="api-key-2">Mail Tester Ninja API Key 2 (Optional)</Label>
-              <Input
-                id="api-key-2"
-                type="password"
-                placeholder="sub_1SYcPSAJu6gy4fiYtGBmFnsY"
-                value={apiKey2}
-                onChange={(e) => setApiKey2(e.target.value)}
-                disabled={scheduleJobMutation.isPending}
-              />
-            </div>
-
             <Button
               className="w-full"
               size="lg"
               onClick={handleSchedule}
-              disabled={!csvFile || !apiKey1 || !scheduledDate || !scheduledTime || scheduleJobMutation.isPending}
+              disabled={!csvFile || !scheduledDate || !scheduledTime || scheduleJobMutation.isPending}
             >
               {scheduleJobMutation.isPending ? (
                 <>

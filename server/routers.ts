@@ -34,11 +34,19 @@ export const appRouter = router({
           companyWebsite: z.string(),
           companySize: z.string().optional(),
         })),
-        apiKey1: z.string(),
-        apiKey2: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { leads, apiKey1, apiKey2 } = input;
+        const { leads } = input;
+        
+        const apiKey1 = process.env.MAIL_TESTER_API_KEY_1;
+        const apiKey2 = process.env.MAIL_TESTER_API_KEY_2;
+        
+        if (!apiKey1) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "API keys not configured",
+          });
+        }
 
         // Create job
         const jobId = await db.createJob(ctx.user.id, leads.length);
@@ -204,8 +212,6 @@ export const appRouter = router({
             companyWebsite: z.string(),
             companySize: z.string().optional(),
           })),
-          apiKey1: z.string(),
-          apiKey2: z.string().optional(),
         }),
       }))
       .mutation(async ({ ctx, input }) => {

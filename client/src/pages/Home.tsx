@@ -22,8 +22,6 @@ interface ParsedLead {
 export default function Home() {
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [apiKey1, setApiKey1] = useState("");
-  const [apiKey2, setApiKey2] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [showColumnMapping, setShowColumnMapping] = useState(false);
   const [csvData, setCsvData] = useState<{ headers: string[]; rows: string[][] } | null>(null);
@@ -105,11 +103,6 @@ export default function Home() {
       return;
     }
 
-    if (!apiKey1) {
-      toast.error("Please provide at least one API key");
-      return;
-    }
-
     setShowColumnMapping(true);
   };
 
@@ -132,8 +125,6 @@ export default function Home() {
 
       createJobMutation.mutate({
         leads,
-        apiKey1,
-        apiKey2: apiKey2 || undefined,
       });
     } catch (error: any) {
       toast.error(error.message);
@@ -271,38 +262,11 @@ export default function Home() {
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="api-key-1">Mail Tester Ninja API Key 1 *</Label>
-              <Input
-                id="api-key-1"
-                type="password"
-                placeholder="sub_1SYb0gAJu6gy4fiYgzbuups6"
-                value={apiKey1}
-                onChange={(e) => setApiKey1(e.target.value)}
-                disabled={isProcessing}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="api-key-2">Mail Tester Ninja API Key 2 (Optional)</Label>
-              <Input
-                id="api-key-2"
-                type="password"
-                placeholder="sub_1SYcPSAJu6gy4fiYtGBmFnsY"
-                value={apiKey2}
-                onChange={(e) => setApiKey2(e.target.value)}
-                disabled={isProcessing}
-              />
-              <p className="text-xs text-muted-foreground">
-                Provide a second key to double your rate limit (70 emails/30s)
-              </p>
-            </div>
-
             <Button
               className="w-full"
               size="lg"
               onClick={handleNext}
-              disabled={!csvFile || !apiKey1 || isProcessing}
+              disabled={!csvFile || isProcessing}
             >
               Next: Map Columns
             </Button>
