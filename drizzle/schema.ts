@@ -130,3 +130,19 @@ export const apiUsage = mysqlTable("apiUsage", {
 
 export type ApiUsage = typeof apiUsage.$inferSelect;
 export type InsertApiUsage = typeof apiUsage.$inferInsert;
+
+/**
+ * User notification preferences table
+ */
+export const notificationPreferences = mysqlTable("notificationPreferences", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  emailOnComplete: boolean("emailOnComplete").default(true).notNull(),
+  emailOnFailed: boolean("emailOnFailed").default(true).notNull(),
+  browserPushEnabled: boolean("browserPushEnabled").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type NotificationPreference = typeof notificationPreferences.$inferSelect;
+export type InsertNotificationPreference = typeof notificationPreferences.$inferInsert;

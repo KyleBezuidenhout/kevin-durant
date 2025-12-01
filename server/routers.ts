@@ -224,6 +224,28 @@ export const appRouter = router({
     }),
   }),
 
+  notifications: router({
+    getPreferences: protectedProcedure.query(async ({ ctx }) => {
+      const prefs = await db.getNotificationPreferences(ctx.user.id);
+      // Return default preferences if none exist
+      return prefs || {
+        emailOnComplete: true,
+        emailOnFailed: true,
+        browserPushEnabled: false,
+      };
+    }),
+    updatePreferences: protectedProcedure
+      .input(z.object({
+        emailOnComplete: z.boolean().optional(),
+        emailOnFailed: z.boolean().optional(),
+        browserPushEnabled: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await db.upsertNotificationPreferences(ctx.user.id, input);
+        return { success: true };
+      }),
+  }),
+
   scheduling: router({
     list: protectedProcedure.query(async ({ ctx }) => {
       return db.getUserScheduledJobs(ctx.user.id);
@@ -379,9 +401,41 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
     activeJobs.delete(jobId);
 
     console.log(`[Job ${jobId}] Completed! Final: ${validCount} valid, ${catchAllCount} catch-all, ${invalidCount} invalid`);
+
+    // Send notification to owner
+    try {
+      const job = await db.getJobById(jobId);
+      const prefs = await db.getNotificationPreferences(job.userId);
+      
+      if (prefs?.emailOnComplete !== false) {
+        const { notifyOwner } = await import('./_core/notification');
+        await notifyOwner({
+          title: `Lead Enrichment Job Completed`,
+          content: `Job "${job.filename || `#${jobId}`}" has completed successfully!\n\nResults:\n- ${validCount} valid emails\n- ${catchAllCount} catch-all emails\n- ${invalidCount} invalid/not found\n- ${apiCallsUsed} API calls used\n\nTotal leads processed: ${processedCount}/${leads.length}`,
+        });
+      }
+    } catch (notifError) {
+      console.error(`[Job ${jobId}] Failed to send completion notification:`, notifError);
+    }
   } catch (error: any) {
     console.error(`[Job ${jobId}] Fatal error:`, error);
     await db.updateJobProgress(jobId, { status: 'failed' });
     activeJobs.delete(jobId);
+
+    // Send failure notification to owner
+    try {
+      const job = await db.getJobById(jobId);
+      const prefs = await db.getNotificationPreferences(job.userId);
+      
+      if (prefs?.emailOnFailed !== false) {
+        const { notifyOwner } = await import('./_core/notification');
+        await notifyOwner({
+          title: `Lead Enrichment Job Failed`,
+          content: `Job "${job.filename || `#${jobId}`}" has failed.\n\nError: ${error.message || 'Unknown error'}\n\nPlease try again or contact support if the issue persists.`,
+        });
+      }
+    } catch (notifError) {
+      console.error(`[Job ${jobId}] Failed to send failure notification:`, notifError);
+    }
   }
 }

@@ -322,3 +322,44 @@ export async function getTodayApiUsage(userId: number) {
 
   return result[0] || null;
 }
+
+
+// ==================== NOTIFICATION PREFERENCES ====================
+
+export async function getNotificationPreferences(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const { notificationPreferences } = await import("../drizzle/schema");
+  const result = await db.select().from(notificationPreferences).where(eq(notificationPreferences.userId, userId)).limit(1);
+  return result[0] || null;
+}
+
+export async function upsertNotificationPreferences(userId: number, preferences: {
+  emailOnComplete?: boolean;
+  emailOnFailed?: boolean;
+  browserPushEnabled?: boolean;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const { notificationPreferences } = await import("../drizzle/schema");
+  
+  // Check if preferences exist
+  const existing = await getNotificationPreferences(userId);
+  
+  if (existing) {
+    // Update existing preferences
+    await db.update(notificationPreferences)
+      .set(preferences)
+      .where(eq(notificationPreferences.userId, userId));
+  } else {
+    // Insert new preferences
+    await db.insert(notificationPreferences).values({
+      userId,
+      emailOnComplete: preferences.emailOnComplete ?? true,
+      emailOnFailed: preferences.emailOnFailed ?? true,
+      browserPushEnabled: preferences.browserPushEnabled ?? false,
+    });
+  }
+}

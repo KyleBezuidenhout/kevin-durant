@@ -118,3 +118,15 @@
 - [x] 5. Verify all results are saved to database with CSVs ✅ CONFIRMED (jobs, leads, results, api_usage tables)
 - [x] 6. Document how to access API usage data after publish ✅ Access at https://your-domain.com/dashboard
 - [x] 7. Analyze and fix scalability/cost/speed issues ✅ FIXED (API call tracking bug - was counting 26 instead of actual calls)
+
+
+### Phase 16: Real-Time Progress Notifications
+- [x] Add notification preferences table to database schema
+- [x] Add notification preferences to user settings
+- [x] Implement browser push notification permission handling
+- [x] Send browser push notification when job completes
+- [x] Send email notification to owner when job completes
+- [x] Add notification settings UI in user profile/settings
+- [x] Add toast notification when user is on the page during job completion
+- [x] Test notifications for completed, failed, and cancelled jobs
+- [ ] Add notification icon/badge in header showing unread notifications

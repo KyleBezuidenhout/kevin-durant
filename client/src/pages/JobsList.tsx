@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Download, CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Search, Filter } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { notifyJobCompletion } from "@/lib/notifications";
+import { useEffect, useRef } from "react";
 
 export default function JobsList() {
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
@@ -17,10 +19,46 @@ export default function JobsList() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  
+  // Track notified jobs to avoid duplicate notifications
+  const notifiedJobs = useRef<Set<number>>(new Set());
+  
+  // Get notification preferences
+  const { data: notificationPrefs } = trpc.notifications.getPreferences.useQuery();
 
   const { data: jobs, isLoading } = trpc.jobs.list.useQuery(undefined, {
     refetchInterval: 3000, // Refresh every 3 seconds
   });
+
+  // Monitor job status changes and show notifications
+  useEffect(() => {
+    if (!jobs) return;
+
+    jobs.forEach(job => {
+      // Skip if already notified
+      if (notifiedJobs.current.has(job.id)) return;
+
+      // Check if job just completed or failed
+      if (job.status === "completed" || job.status === "failed") {
+        notifiedJobs.current.add(job.id);
+        
+        notifyJobCompletion(
+          {
+            jobId: job.id,
+            filename: job.filename,
+            status: job.status,
+            validCount: job.validCount,
+            catchAllCount: job.catchAllCount,
+            invalidCount: job.invalidCount,
+            apiCallsUsed: job.apiCallsUsed,
+            totalLeads: job.totalLeads,
+            processedLeads: job.processedLeads,
+          },
+          notificationPrefs?.browserPushEnabled || false
+        );
+      }
+    });
+  }, [jobs, notificationPrefs]);
 
   const { data: selectedJob } = trpc.jobs.get.useQuery(
     { jobId: selectedJobId! },

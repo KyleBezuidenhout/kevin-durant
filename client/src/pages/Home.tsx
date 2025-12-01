@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
-import { Upload, Mail, Loader2, CheckCircle2, AlertCircle, CloudUpload } from "lucide-react";
+import { Mail, Upload, Loader2, CheckCircle2, AlertCircle, CloudUpload, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import JobsList from "./JobsList";
@@ -277,6 +277,16 @@ export default function Home() {
               </p>
             </div>
 
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.href = "/settings/notifications"}
+              >
+                <Settings className="w-4 h-4 mr-2" />
+                Notifications
+              </Button>
+            </div>
           </div>
         </div>
 
