@@ -32,11 +32,13 @@ export const appRouter = router({
         if (!user) {
           // Create new user with name-based openId
           const openId = `name_${name.toLowerCase().replace(/\s+/g, '_')}_${Date.now()}`;
+          const isAdmin = name === 'Admin 101';
           const userId = await db.createUser({
             openId,
             name,
             email: null,
             loginMethod: 'name',
+            role: isAdmin ? 'admin' : 'user',
           });
           user = await db.getUserById(userId);
         }
@@ -119,11 +121,26 @@ export const appRouter = router({
         return job;
       }),
 
-    // List user's jobs
-    list: protectedProcedure
-      .query(async ({ ctx }) => {
-        return db.getUserJobs(ctx.user.id);
-      }),
+    // Get user's jobs
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return await db.getUserJobs(ctx.user.id);
+    }),
+
+    // Get all jobs (admin only)
+    listAll: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+      return await db.getAllJobs();
+    }),
+
+    // Get API usage stats (admin only)
+    apiUsageStats: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== 'admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Admin access required' });
+      }
+      return await db.getApiUsageStats();
+    }),
 
     // Cancel a job
     cancel: protectedProcedure

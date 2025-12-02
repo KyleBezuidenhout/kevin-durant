@@ -151,6 +151,38 @@ export async function getUserJobs(userId: number) {
   return db.select().from(jobs).where(and(eq(jobs.userId, userId), isNull(jobs.deletedAt))).orderBy(desc(jobs.createdAt));
 }
 
+export async function getAllJobs() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  return db.select().from(jobs).where(isNull(jobs.deletedAt)).orderBy(desc(jobs.createdAt));
+}
+
+export async function getApiUsageStats() {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const today = new Date();
+  const todayStr = today.toISOString().split('T')[0]; // YYYY-MM-DD format
+
+  const result = await db.select().from(apiUsage).where(eq(apiUsage.date, todayStr));
+  
+  // Sum up API calls across all users for today
+  const totalCallsUsed = result.reduce((sum, record) => sum + record.apiCallsUsed, 0);
+  const dailyLimit = 500000;
+
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+
+  return {
+    callsUsed: totalCallsUsed,
+    dailyLimit,
+    remaining: dailyLimit - totalCallsUsed,
+    resetTime: tomorrow,
+  };
+}
+
 export async function updateJobProgress(jobId: number, updates: {
   processedLeads?: number;
   validCount?: number;

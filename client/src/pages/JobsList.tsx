@@ -361,7 +361,7 @@ export default function JobsList() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
                     <div>
                       <p className="text-muted-foreground">Total Leads</p>
                       <p className="text-2xl font-bold">{job.totalLeads}</p>
@@ -377,6 +377,17 @@ export default function JobsList() {
                     <div>
                       <p className="text-muted-foreground">Catch-All</p>
                       <p className="text-2xl font-bold text-yellow-500">{job.catchAllCount}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Hit Rate</p>
+                      <p className={`text-2xl font-bold ${
+                        job.totalLeads === 0 ? 'text-muted-foreground' :
+                        (job.validCount / job.totalLeads * 100) >= 50 ? 'text-green-500' :
+                        (job.validCount / job.totalLeads * 100) >= 25 ? 'text-yellow-500' :
+                        'text-red-500'
+                      }`}>
+                        {job.totalLeads === 0 ? '0%' : `${Math.round(job.validCount / job.totalLeads * 100)}%`}
+                      </p>
                     </div>
                   </div>
 

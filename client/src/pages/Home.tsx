@@ -343,6 +343,16 @@ export default function Home() {
 
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground mr-2">Welcome, {user?.name || 'User'}</span>
+              {user?.role === 'admin' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.location.href = "/admin"}
+                >
+                  <Settings className="w-4 h-4 mr-2" />
+                  Admin Dashboard
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"

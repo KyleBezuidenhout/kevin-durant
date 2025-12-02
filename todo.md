@@ -254,3 +254,23 @@
 - [x] Keep Manus OAuth as alternative login method
 - [x] Add logout button to header
 - [x] Test name-based login flow - all tests passing
+
+
+### Phase 29: Unique Lead Hit Rate Display
+- [x] Calculate unique lead hit rate % (valid emails / total leads)
+- [x] Display hit rate percentage on job cards
+- [x] Show hit rate in job details/stats section
+- [x] Add visual indicator (color coding) for high/medium/low hit rates (green ≥50%, yellow ≥25%, red <25%)
+
+### Phase 30: Admin Dashboard
+- [x] Auto-assign admin role when user logs in as "Admin 101"
+- [x] Create admin-only route /admin
+- [x] Add backend endpoint to fetch all jobs from all users
+- [x] Display all users' jobs in admin dashboard
+- [x] Add user filter to view specific user's jobs
+- [x] Show user statistics (total jobs, average hit rate per user)
+- [x] Allow admin to view any user's results
+- [x] Add navigation link to admin dashboard (visible only to admins)
+- [x] Show API usage stats (calls used today, remaining, reset time)
+- [x] Display daily API limit and usage percentage with color coding
+- [x] Test admin access and permissions - 6 tests passing
