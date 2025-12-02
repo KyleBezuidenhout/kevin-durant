@@ -274,3 +274,10 @@
 - [x] Show API usage stats (calls used today, remaining, reset time)
 - [x] Display daily API limit and usage percentage with color coding
 - [x] Test admin access and permissions - 6 tests passing
+
+
+### Phase 31: Fix Admin Role Assignment
+- [x] Remove auto-admin from Manus OAuth users
+- [x] Ensure only "Admin 101" gets admin role
+- [x] Update Ben Plessis to regular user role in database
+- [x] Test admin access (Admin 101 should see admin dashboard, Ben Plessis should not) - 4 tests passing
