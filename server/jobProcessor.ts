@@ -9,7 +9,7 @@
  */
 
 import VerificationService from './verificationService';
-import { generateCorePermutations } from './permutationEngine';
+import { generateAllPermutations } from './permutationEngine';
 import * as db from './db';
 
 interface ActiveJob {
@@ -48,7 +48,7 @@ export async function processJob(jobId: number, apiKey: string) {
     }> = [];
 
     for (const lead of leads) {
-      const permutations = generateCorePermutations({
+      const permutations = generateAllPermutations({
         firstName: lead.firstName,
         lastName: lead.lastName,
         companyWebsite: lead.companyWebsite,

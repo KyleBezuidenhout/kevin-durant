@@ -369,11 +369,44 @@ export function generateAdditionalPermutations(lead: LeadInput): EmailPermutatio
 }
 
 /**
- * Generates ALL 26 email permutations (for testing/comparison)
- * @deprecated Use generateCorePermutations + generateAdditionalPermutations instead
+ * Generates ALL 26 email permutations (10 core + 16 additional)
+ * This is now the PRIMARY function for maximum hit rate
+ */
+export function generateAllPermutations(lead: LeadInput): EmailPermutation[] {
+  const firstName = preprocessName(lead.firstName);
+  const lastName = preprocessName(lead.lastName);
+  const domain = preprocessDomain(lead.companyWebsite);
+  const companySizeKey = getCompanySizeKey(lead.companySize);
+  
+  if (!firstName || !lastName || !domain) {
+    throw new Error('Invalid lead data: firstName, lastName, and companyWebsite are required');
+  }
+  
+  const permutations: EmailPermutation[] = [];
+  
+  // Combine all patterns (core + additional)
+  const allPatterns = [...CORE_EMAIL_PATTERNS, ...ADDITIONAL_EMAIL_PATTERNS];
+  
+  for (const pattern of allPatterns) {
+    const email = generateEmail(firstName, lastName, domain, pattern.format);
+    const score = getDynamicScore(pattern.name, companySizeKey);
+    
+    permutations.push({
+      email,
+      pattern: pattern.name,
+      score,
+    });
+  }
+  
+  // Sort by score descending (highest probability first)
+  permutations.sort((a, b) => b.score - a.score);
+  
+  return permutations;
+}
+
+/**
+ * @deprecated Use generateAllPermutations() instead
  */
 export function generatePermutations(lead: LeadInput): EmailPermutation[] {
-  const core = generateCorePermutations(lead);
-  const additional = generateAdditionalPermutations(lead);
-  return [...core, ...additional];
+  return generateAllPermutations(lead);
 }

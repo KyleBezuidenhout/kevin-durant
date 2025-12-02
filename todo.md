@@ -195,3 +195,10 @@
 - [x] Implement batched verification (165 emails per batch)
 - [x] Store DB results during rate limit wait periods
 - [x] Reduce total verification time from 5-10 minutes to 2-3 minutes
+
+
+### Phase 23: Generate All 26 Permutations Per Lead
+- [x] Update permutation engine to generate all 26 patterns (10 core + 16 additional)
+- [x] Remove hybrid approach (no longer try 10 first, then 16 if needed)
+- [x] Update job processor to verify all 26 permutations per lead
+- [ ] Expected: Increase hit rate from 50% to higher
