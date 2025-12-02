@@ -1,0 +1,1 @@
+ALTER TABLE `permutations` ADD `mxRecord` varchar(500);

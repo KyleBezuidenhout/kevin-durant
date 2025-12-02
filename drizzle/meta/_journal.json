@@ -43,6 +43,13 @@
       "when": 1764630162923,
       "tag": "0005_old_husk",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1764642803554,
+      "tag": "0006_absurd_ironclad",
+      "breakpoints": true
     }
   ]
 }

@@ -161,10 +161,20 @@ export async function getJobLeads(jobId: number) {
 
 // ==================== PERMUTATION MANAGEMENT ====================
 
+export async function createPermutation(permutationData: InsertPermutation) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.insert(permutations).values(permutationData);
+}
+
 export async function createPermutations(permutationsData: InsertPermutation[]) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
+  if (permutationsData.length === 0) return;
+  
+  // Batch insert all permutations
   await db.insert(permutations).values(permutationsData);
 }
 

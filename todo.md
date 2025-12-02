@@ -168,3 +168,30 @@
 - [x] Remove references to MAIL_TESTER_API_KEY_1 and MAIL_TESTER_API_KEY_2
 - [x] Update tests to use single key
 - [x] Prepare for Ultimate plan rate limits (to be configured after receiving new key)
+
+
+### Phase 20: Configure Ultimate Plan API Key
+- [x] Search entire codebase for any remaining old API key references
+- [x] Verify no MAIL_TESTER_API_KEY_1 or MAIL_TESTER_API_KEY_2 references exist
+- [x] Update rate limits to 170 emails per 30 seconds (with 5-request safety buffer: 165)
+- [x] Update VerificationService constructor default to 165
+- [x] Configure MAIL_TESTER_API_KEY secret with Ultimate plan key
+- [x] Test API key validation
+- [ ] Run original CSV test to validate 37 valid emails
+- [ ] Debug and iterate until exact match with Google Sheets results
+
+
+### Phase 21: Refactor to Match Google Sheets Workflow Exactly
+- [x] Update permutations table to store ALL verified emails (not just pending)
+- [x] Refactor job processor to verify ALL permutations for ALL leads first
+- [x] Store all verified permutations in permutations table with verification results
+- [x] Run deduplication as separate final step after all verifications complete
+- [x] Update results table to only contain deduplicated best email per lead
+- [x] Ensure CSV export only shows deduplicated results
+- [x] Test with original 68-lead CSV to achieve 37 valid emails ✅ SUCCESS!
+
+
+### Phase 22: Optimize Verification Speed with Batching
+- [x] Implement batched verification (165 emails per batch)
+- [x] Store DB results during rate limit wait periods
+- [x] Reduce total verification time from 5-10 minutes to 2-3 minutes

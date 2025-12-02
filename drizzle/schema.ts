@@ -69,6 +69,7 @@ export const permutations = mysqlTable("permutations", {
   verificationStatus: mysqlEnum("verificationStatus", ["pending", "valid", "invalid", "catch-all", "unknown"]).default("pending").notNull(),
   verificationCode: varchar("verificationCode", { length: 50 }),
   verificationMessage: text("verificationMessage"),
+  mxRecord: varchar("mxRecord", { length: 500 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   verifiedAt: timestamp("verifiedAt"),
 });

@@ -1,0 +1,150 @@
+{
+  "query": "SELECT leadId, email, verificationStatus, pattern, mxRecord FROM results WHERE jobId = 1 LIMIT 20",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4FNNaGt9E4UWMUa.root --database 6zwaXsAouWf7shxQi4GEqj --execute SELECT leadId, email, verificationStatus, pattern, mxRecord FROM results WHERE jobId = 1 LIMIT 20",
+  "rows": [
+    {
+      "leadId": "1",
+      "email": "achin@skindossier.com",
+      "verificationStatus": "catch-all",
+      "pattern": "firstname",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "2",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "3",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "4",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "6",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "7",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "8",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "9",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "10",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "11",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "12",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "13",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "14",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "15",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "16",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "17",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "18",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "19",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "20",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    },
+    {
+      "leadId": "21",
+      "email": "NULL",
+      "verificationStatus": "invalid",
+      "pattern": "NULL",
+      "mxRecord": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "leadId\temail\tverificationStatus\tpattern\tmxRecord\n1\tachin@skindossier.com\tcatch-all\tfirstname\tNULL\n2\tNULL\tinvalid\tNULL\tNULL\n3\tNULL\tinvalid\tNULL\tNULL\n4\tNULL\tinvalid\tNULL\tNULL\n6\tNULL\tinvalid\tNULL\tNULL\n7\tNULL\tinvalid\tNULL\tNULL\n8\tNULL\tinvalid\tNULL\tNULL\n9\tNULL\tinvalid\tNULL\tNULL\n10\tNULL\tinvalid\tNULL\tNULL\n11\tNULL\tinvalid\tNULL\tNULL\n12\tNULL\tinvalid\tNULL\tNULL\n13\tNULL\tinvalid\tNULL\tNULL\n14\tNULL\tinvalid\tNULL\tNULL\n15\tNULL\tinvalid\tNULL\tNULL\n16\tNULL\tinvalid\tNULL\tNULL\n17\tNULL\tinvalid\tNULL\tNULL\n18\tNULL\tinvalid\tNULL\tNULL\n19\tNULL\tinvalid\tNULL\tNULL\n20\tNULL\tinvalid\tNULL\tNULL\n21\tNULL\tinvalid\tNULL\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 53
+}

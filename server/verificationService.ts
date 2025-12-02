@@ -23,9 +23,9 @@ class VerificationService {
   private windowDuration: number = 30000; // 30 seconds
   private readonly API_ENDPOINT = 'https://happy.mailtester.ninja/ninja';
 
-  constructor(apiKey: string, maxRequestsPerWindow: number = 66) {
-    // Default to 66 requests per 30s window (with 4-request safety buffer)
-    // Will be updated when Ultimate plan key is provided
+  constructor(apiKey: string, maxRequestsPerWindow: number = 165) {
+    // Ultimate Plan: 170 emails per 30s window
+    // SAFETY BUFFER: Use 165 instead of 170 to prevent breaching limit (5-request buffer)
     this.apiKey = apiKey.replace(/[{}]/g, ''); // Remove curly braces if present
     this.maxRequests = maxRequestsPerWindow;
   }

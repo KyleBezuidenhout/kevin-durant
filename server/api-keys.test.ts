@@ -13,9 +13,12 @@ describe("Mail Tester Ninja API Key", () => {
     expect(apiKey).toBeDefined();
     expect(apiKey).not.toBe("");
 
-    // Test with a simple email verification
-    const testEmail = "test@example.com";
-    const url = `https://happy.mailtester.ninja/ninja?email=${encodeURIComponent(testEmail)}&key=${apiKey}`;
+    // Strip curly braces from key (API requires key without {})
+    const strippedKey = apiKey.replace(/[{}]/g, '');
+
+    // Test with a real email domain (example.com returns disabled key error)
+    const testEmail = "test@gmail.com";
+    const url = `https://happy.mailtester.ninja/ninja?email=${encodeURIComponent(testEmail)}&key=${strippedKey}`;
     
     const response = await axios.get(url);
     
