@@ -50,8 +50,12 @@ export const appRouter = router({
         // Update last signed in
         await db.updateUserLastSignedIn(user.id);
         
-        // Set session cookie
-        const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, { expiresIn: '30d' });
+        // Create session token with required fields (openId, appId, name)
+        const { sdk } = await import('./_core/sdk');
+        const token = await sdk.createSessionToken(user.openId, { 
+          name: user.name || '',
+          expiresInMs: 30 * 24 * 60 * 60 * 1000 // 30 days
+        });
         const cookieOptions = getSessionCookieOptions(ctx.req);
         ctx.res.cookie(COOKIE_NAME, token, cookieOptions);
         

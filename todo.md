@@ -311,3 +311,12 @@
 - [x] Increased API timeout from 10s to 30s for reliability
 - [x] Add cancel job endpoint and UI button
 - [x] Test simplified system works correctly - 78 tests passing
+
+
+### Phase 35: Fix Name-Based Login Issue
+- [x] Investigate why login page just refreshes instead of logging in
+- [x] Check browser console and server logs for errors
+- [x] Fix session payload to include required fields (openId, appId, name)
+- [x] Update loginByName to use sdk.createSessionToken instead of jwt.sign
+- [x] Test Admin 101 login (should have admin access) - Working ✓
+- [x] Test regular user login (should not have admin access) - Working ✓
