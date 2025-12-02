@@ -1,6 +1,7 @@
 /**
  * Email Permutation Engine
- * Generates 26 email permutations per lead with company-size-based dynamic scoring
+ * Matches Google Sheets Permutator logic exactly
+ * Hybrid strategy: 10 core patterns + 16 additional patterns if needed
  */
 
 export interface LeadInput {
@@ -17,40 +18,58 @@ export interface EmailPermutation {
 }
 
 /**
- * Pattern prevalence map based on company size
- * Scores are multiplied by 1000 for integer comparison
+ * Pattern prevalence map - EXACT MATCH with Google Sheets
  * Source: Interseller analysis of 5M+ companies
+ * Scores multiplied by 1000 for integer comparison
  */
 const PATTERN_PREVALENCE_MAP: Record<string, Record<string, number>> = {
+  // === 10 CORE PATTERNS (from Google Sheets) ===
+  'firstname': {
+    '1-50': 600,
+    '51-500': 120,
+    '501+': 57,
+    'default': 200
+  },
+  'flastname': {
+    '1-50': 200,
+    '51-500': 430,
+    '501+': 350,
+    'default': 250
+  },
   'firstname.lastname': {
     '1-50': 180,
     '51-500': 330,
     '501+': 500,
     'default': 350
   },
-  'lastname.firstname': {
-    '1-50': 50,
-    '51-500': 80,
-    '501+': 120,
-    'default': 70
+  'firstname.l': {
+    'default': 25
   },
   'firstnamelastname': {
-    '1-50': 100,
-    '51-500': 150,
-    '501+': 80,
-    'default': 100
+    'default': 25
   },
+  'firstname_lastname': {
+    'default': 20
+  },
+  'f.lastname': {
+    'default': 15
+  },
+  'lastname': {
+    'default': 15
+  },
+  'lastname.firstname': {
+    'default': 5
+  },
+  'firstnamel': {
+    'default': 5
+  },
+  
+  // === 16 ADDITIONAL PATTERNS (fallback if core patterns fail) ===
   'lastnamefirstname': {
     '1-50': 40,
     '51-500': 60,
     '501+': 90,
     'default': 50
-  },
-  'firstname_lastname': {
-    '1-50': 90,
-    '51-500': 110,
-    '501+': 70,
-    'default': 80
   },
   'lastname_firstname': {
     '1-50': 35,
@@ -93,18 +112,6 @@ const PATTERN_PREVALENCE_MAP: Record<string, Record<string, number>> = {
     '51-500': 90,
     '501+': 140,
     'default': 90
-  },
-  'firstname': {
-    '1-50': 600,
-    '51-500': 120,
-    '501+': 57,
-    'default': 200
-  },
-  'lastname': {
-    '1-50': 150,
-    '51-500': 100,
-    '501+': 50,
-    'default': 80
   },
   'finitial_lastname': {
     '1-50': 110,
@@ -154,41 +161,30 @@ const PATTERN_PREVALENCE_MAP: Record<string, Record<string, number>> = {
     '501+': 125,
     'default': 75
   },
-  'flastname': {
-    '1-50': 200,
-    '51-500': 430,
-    '501+': 350,
-    'default': 250
-  },
-  'firstnamel': {
-    '1-50': 110,
-    '51-500': 130,
-    '501+': 170,
-    'default': 130
-  },
-  'linitialfirstname': {
-    '1-50': 50,
-    '51-500': 80,
-    '501+': 130,
-    'default': 80
-  },
-  'lastnamef': {
-    '1-50': 60,
-    '51-500': 90,
-    '501+': 140,
-    'default': 90
-  },
 };
 
 /**
- * The 26 email patterns to generate
+ * 10 CORE email patterns (exact match with Google Sheets)
+ * These are tried FIRST
  */
-const EMAIL_PATTERNS: Array<{ name: string; format: string }> = [
+const CORE_EMAIL_PATTERNS: Array<{ name: string; format: string }> = [
   { name: 'firstname.lastname', format: '{first}.{last}' },
-  { name: 'lastname.firstname', format: '{last}.{first}' },
+  { name: 'flastname', format: '{f}{last}' },
+  { name: 'firstname', format: '{first}' },
   { name: 'firstnamelastname', format: '{first}{last}' },
-  { name: 'lastnamefirstname', format: '{last}{first}' },
+  { name: 'firstname.l', format: '{first}.{l}' },
   { name: 'firstname_lastname', format: '{first}_{last}' },
+  { name: 'f.lastname', format: '{f}.{last}' },
+  { name: 'lastname', format: '{last}' },
+  { name: 'lastname.firstname', format: '{last}.{first}' },
+  { name: 'firstnamel', format: '{first}{l}' },
+];
+
+/**
+ * 16 ADDITIONAL patterns (tried only if core patterns fail)
+ */
+const ADDITIONAL_EMAIL_PATTERNS: Array<{ name: string; format: string }> = [
+  { name: 'lastnamefirstname', format: '{last}{first}' },
   { name: 'lastname_firstname', format: '{last}_{first}' },
   { name: 'firstname-lastname', format: '{first}-{last}' },
   { name: 'lastname-firstname', format: '{last}-{first}' },
@@ -196,8 +192,6 @@ const EMAIL_PATTERNS: Array<{ name: string; format: string }> = [
   { name: 'firstname.linitial', format: '{first}.{l}' },
   { name: 'linitial.firstname', format: '{l}.{first}' },
   { name: 'lastname.finitial', format: '{last}.{f}' },
-  { name: 'firstname', format: '{first}' },
-  { name: 'lastname', format: '{last}' },
   { name: 'finitial_lastname', format: '{f}_{last}' },
   { name: 'firstname_linitial', format: '{first}_{l}' },
   { name: 'lastname_finitial', format: '{last}_{f}' },
@@ -206,14 +200,10 @@ const EMAIL_PATTERNS: Array<{ name: string; format: string }> = [
   { name: 'firstname-linitial', format: '{first}-{l}' },
   { name: 'lastname-finitial', format: '{last}-{f}' },
   { name: 'linitial-firstname', format: '{l}-{first}' },
-  { name: 'flastname', format: '{f}{last}' },
-  { name: 'firstnamel', format: '{first}{l}' },
-  { name: 'linitialfirstname', format: '{l}{first}' },
-  { name: 'lastnamef', format: '{last}{f}' },
 ];
 
 /**
- * Preprocesses name (lowercase, trim)
+ * Preprocesses name (lowercase, trim) - EXACT MATCH with Google Sheets
  */
 function preprocessName(name: string): string {
   if (!name) return '';
@@ -221,36 +211,47 @@ function preprocessName(name: string): string {
 }
 
 /**
- * Preprocesses domain (extract clean domain from URL)
+ * Preprocesses domain (extract clean domain) - EXACT MATCH with Google Sheets
  */
 export function preprocessDomain(website: string): string {
   if (!website) return '';
   
   let domain = website.toString().trim().toLowerCase();
+  
+  // Remove protocol
   domain = domain.replace(/^https?:\/\//, '');
+  
+  // Remove www.
   domain = domain.replace(/^www\./, '');
+  
+  // Remove path
   domain = domain.split('/')[0];
+  
+  // Remove port
   domain = domain.split(':')[0];
   
   return domain;
 }
 
 /**
- * Normalizes company size string/number to a key used in the map
+ * Normalizes company size - EXACT MATCH with Google Sheets logic
  */
 function getCompanySizeKey(companySizeRaw?: string): string {
   if (!companySizeRaw) return 'default';
   
   const sizeString = companySizeRaw.toString().trim();
   
-  if (sizeString.includes('1-50') || sizeString.includes('1-10') || sizeString.includes('2-10')) {
-    return '1-50';
-  } else if (sizeString.includes('51-500') || sizeString.includes('201-500')) {
+  // 1. Check for range strings (e.g., "1-50", "501+")
+  // IMPORTANT: Check longer patterns FIRST to avoid false matches ("51-500" contains "1-50")
+  if (sizeString.includes('51-500') || sizeString.includes('201-500')) {
     return '51-500';
   } else if (sizeString.includes('501+') || sizeString.includes('1001-') || sizeString.includes('5001-')) {
     return '501+';
+  } else if (sizeString.includes('1-50') || sizeString.includes('1-10') || sizeString.includes('2-10')) {
+    return '1-50';
   }
   
+  // 2. Check for single numbers (e.g., "31", "150", "1200")
   const sizeNumber = parseInt(sizeString);
   if (!isNaN(sizeNumber)) {
     if (sizeNumber >= 1 && sizeNumber <= 50) {
@@ -262,6 +263,7 @@ function getCompanySizeKey(companySizeRaw?: string): string {
     }
   }
   
+  // 3. Fallback to default
   return 'default';
 }
 
@@ -291,8 +293,10 @@ function getDynamicScore(patternName: string, companySizeKey: string): number {
     return 0;
   }
   
+  // 1. Try to get the score for the specific size key
   let score = patternData[companySizeKey];
   
+  // 2. If not found, fall back to the default score
   if (score === undefined) {
     score = patternData['default'] || 0;
   }
@@ -301,9 +305,9 @@ function getDynamicScore(patternName: string, companySizeKey: string): number {
 }
 
 /**
- * Generates all 26 email permutations for a single lead with dynamic scoring
+ * Generates CORE 10 email permutations (highest priority)
  */
-export function generatePermutations(lead: LeadInput): EmailPermutation[] {
+export function generateCorePermutations(lead: LeadInput): EmailPermutation[] {
   const firstName = preprocessName(lead.firstName);
   const lastName = preprocessName(lead.lastName);
   const domain = preprocessDomain(lead.companyWebsite);
@@ -315,7 +319,7 @@ export function generatePermutations(lead: LeadInput): EmailPermutation[] {
   
   const permutations: EmailPermutation[] = [];
   
-  for (const pattern of EMAIL_PATTERNS) {
+  for (const pattern of CORE_EMAIL_PATTERNS) {
     const email = generateEmail(firstName, lastName, domain, pattern.format);
     const score = getDynamicScore(pattern.name, companySizeKey);
     
@@ -330,4 +334,46 @@ export function generatePermutations(lead: LeadInput): EmailPermutation[] {
   permutations.sort((a, b) => b.score - a.score);
   
   return permutations;
+}
+
+/**
+ * Generates ADDITIONAL 16 email permutations (fallback)
+ */
+export function generateAdditionalPermutations(lead: LeadInput): EmailPermutation[] {
+  const firstName = preprocessName(lead.firstName);
+  const lastName = preprocessName(lead.lastName);
+  const domain = preprocessDomain(lead.companyWebsite);
+  const companySizeKey = getCompanySizeKey(lead.companySize);
+  
+  if (!firstName || !lastName || !domain) {
+    throw new Error('Invalid lead data: firstName, lastName, and companyWebsite are required');
+  }
+  
+  const permutations: EmailPermutation[] = [];
+  
+  for (const pattern of ADDITIONAL_EMAIL_PATTERNS) {
+    const email = generateEmail(firstName, lastName, domain, pattern.format);
+    const score = getDynamicScore(pattern.name, companySizeKey);
+    
+    permutations.push({
+      email,
+      pattern: pattern.name,
+      score,
+    });
+  }
+  
+  // Sort by score descending (highest probability first)
+  permutations.sort((a, b) => b.score - a.score);
+  
+  return permutations;
+}
+
+/**
+ * Generates ALL 26 email permutations (for testing/comparison)
+ * @deprecated Use generateCorePermutations + generateAdditionalPermutations instead
+ */
+export function generatePermutations(lead: LeadInput): EmailPermutation[] {
+  const core = generateCorePermutations(lead);
+  const additional = generateAdditionalPermutations(lead);
+  return [...core, ...additional];
 }

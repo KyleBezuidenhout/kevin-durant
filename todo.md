@@ -140,3 +140,31 @@
 - [x] Include MX record values in CSV export rows
 - [x] Test MX record capture with sample verification
 - [x] Verify MX column appears in exported CSV files
+
+
+### Phase 18: Fix Verification Logic to Match Google Sheets Workflow
+- [x] Update permutation engine to use exact 10 core patterns from Google Sheets
+- [x] Match exact pattern names (firstname.l not firstname.linitial, f.lastname not finitial.lastname)
+- [x] Match exact prevalence scores from Google Sheets PATTERN_PREVALENCE_MAP
+- [x] Implement hybrid strategy: try 10 core patterns first, then 16 additional if no valid found
+- [x] Strengthen rate limit protection to NEVER breach 70 emails/30s (critical)
+- [x] Add rate limit buffer and exponential backoff on 429 errors
+- [x] Move deduplication logic AFTER all verifications complete
+- [x] Verify ALL permutations first, THEN pick highest-scoring valid per lead
+- [x] Update job processor to verify all permutations before creating results
+- [ ] Test with original CSV file to validate 37 valid emails output
+- [x] Write comprehensive tests for new verification flow
+- [ ] Iterate and debug until exact match with Google Sheets results
+
+
+### Phase 19: Remove Dual-Key Rotation System
+- [x] Simplify VerificationService to use single API key
+- [x] Remove round-robin key rotation logic
+- [x] Remove ApiKey interface and array
+- [x] Update constructor to accept single key string
+- [x] Remove getAvailableKey and waitForAvailableKey methods
+- [x] Simplify rate limiting for single key
+- [x] Update job processor to pass single MAIL_TESTER_API_KEY
+- [x] Remove references to MAIL_TESTER_API_KEY_1 and MAIL_TESTER_API_KEY_2
+- [x] Update tests to use single key
+- [x] Prepare for Ultimate plan rate limits (to be configured after receiving new key)

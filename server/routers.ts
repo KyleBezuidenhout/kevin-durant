@@ -4,7 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
-import { generatePermutations } from "./permutationEngine";
+import { generatePermutations, generateCorePermutations, generateAdditionalPermutations } from "./permutationEngine";
 import VerificationService from "./verificationService";
 import { TRPCError } from "@trpc/server";
 
@@ -40,13 +40,12 @@ export const appRouter = router({
       .mutation(async ({ ctx, input }) => {
         const { leads, filename } = input;
         
-        const apiKey1 = process.env.MAIL_TESTER_API_KEY_1;
-        const apiKey2 = process.env.MAIL_TESTER_API_KEY_2;
+        const apiKey = process.env.MAIL_TESTER_API_KEY;
         
-        if (!apiKey1) {
+        if (!apiKey) {
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
-            message: "API keys not configured",
+            message: "Mail Tester API key not configured",
           });
         }
 
@@ -65,7 +64,7 @@ export const appRouter = router({
         await db.createLeads(leadsData);
 
         // Start background processing
-        processJob(jobId, apiKey1, apiKey2).catch(err => {
+        processJob(jobId, apiKey).catch(err => {
           console.error(`[Job ${jobId}] Processing error:`, err);
           db.updateJobProgress(jobId, { status: 'failed' });
         });
@@ -286,7 +285,7 @@ export type AppRouter = typeof appRouter;
 /**
  * Background job processor
  */
-async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
+async function processJob(jobId: number, apiKey: string) {
   console.log(`[Job ${jobId}] Starting processing...`);
 
   // Mark job as active
@@ -300,9 +299,8 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
     const leads = await db.getJobLeads(jobId);
     console.log(`[Job ${jobId}] Processing ${leads.length} leads`);
 
-    // Initialize verification service
-    const apiKeys = apiKey2 ? [apiKey1, apiKey2] : [apiKey1];
-    const verificationService = new VerificationService(apiKeys);
+    // Initialize verification service with single API key
+    const verificationService = new VerificationService(apiKey);
 
     let processedCount = 0;
     let validCount = 0;
@@ -319,35 +317,73 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
       }
 
       try {
-        // Generate 26 permutations
-        const permutations = generatePermutations({
+        // HYBRID STRATEGY: Try 10 core patterns first
+        const corePermutations = generateCorePermutations({
           firstName: lead.firstName,
           lastName: lead.lastName,
           companyWebsite: lead.companyWebsite,
           companySize: lead.companySize || undefined,
         });
 
-        console.log(`[Job ${jobId}] Lead ${lead.id}: Generated ${permutations.length} permutations`);
+        console.log(`[Job ${jobId}] Lead ${lead.id}: Verifying ${corePermutations.length} core patterns`);
 
-        // Verify permutations (smart logic: stop at first valid, or return best catch-all)
-        const result = await verificationService.verifyPermutations(permutations);
+        // Verify ALL core permutations (no early stopping)
+        const coreResults = await verificationService.verifyAllPermutations(corePermutations);
+        apiCallsUsed += coreResults.length;
 
-        // Track actual API calls used (not all 26 permutations!)
-        if (result) {
-          apiCallsUsed += result.apiCallsUsed;
+        // Find all valid emails from core patterns (exclude 'unknown' status)
+        const validResults = coreResults.filter(r => r.status === 'valid');
+        const catchAllResults = coreResults.filter(r => r.status === 'catch-all');
+
+        let bestResult = null;
+
+        if (validResults.length > 0) {
+          // DEDUPLICATION: Pick highest-scoring valid email
+          bestResult = validResults.reduce((best, current) => 
+            current.score > best.score ? current : best
+          );
+          validCount++;
+        } else if (catchAllResults.length > 0) {
+          // No valid found in core, pick highest-scoring catch-all
+          bestResult = catchAllResults.reduce((best, current) => 
+            current.score > best.score ? current : best
+          );
+          catchAllCount++;
         } else {
-          // No valid or catch-all found, all 26 were checked
-          apiCallsUsed += permutations.length;
+          // No valid or catch-all in core patterns, try additional 16 patterns
+          console.log(`[Job ${jobId}] Lead ${lead.id}: No valid in core, trying ${16} additional patterns`);
+          
+          const additionalPermutations = generateAdditionalPermutations({
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            companyWebsite: lead.companyWebsite,
+            companySize: lead.companySize || undefined,
+          });
+
+          const additionalResults = await verificationService.verifyAllPermutations(additionalPermutations);
+          apiCallsUsed += additionalResults.length;
+
+          const additionalValidResults = additionalResults.filter(r => r.status === 'valid');
+          const additionalCatchAllResults = additionalResults.filter(r => r.status === 'catch-all');
+
+          if (additionalValidResults.length > 0) {
+            bestResult = additionalValidResults.reduce((best, current) => 
+              current.score > best.score ? current : best
+            );
+            validCount++;
+          } else if (additionalCatchAllResults.length > 0) {
+            bestResult = additionalCatchAllResults.reduce((best, current) => 
+              current.score > best.score ? current : best
+            );
+            catchAllCount++;
+          } else {
+            // No valid or catch-all found in any pattern
+            invalidCount++;
+          }
         }
 
-        if (result) {
-          // Found valid or catch-all
-          if (result.status === 'valid') {
-            validCount++;
-          } else if (result.status === 'catch-all') {
-            catchAllCount++;
-          }
-
+        // Create result in database
+        if (bestResult) {
           await db.createResult({
             jobId,
             leadId: lead.id,
@@ -356,16 +392,13 @@ async function processJob(jobId: number, apiKey1: string, apiKey2?: string) {
             companyWebsite: lead.companyWebsite,
             companySize: lead.companySize,
             originalData: lead.originalData,
-            email: result.email,
-            pattern: result.pattern,
-            score: result.score,
-            verificationStatus: result.status,
-            mxRecord: result.mx || null,
+            email: bestResult.email,
+            pattern: bestResult.pattern,
+            score: bestResult.score,
+            verificationStatus: bestResult.status as 'valid' | 'catch-all' | 'invalid', // Type assertion safe here since we filtered
+            mxRecord: bestResult.mx || null,
           });
         } else {
-          // No valid or catch-all found
-          invalidCount++;
-
           await db.createResult({
             jobId,
             leadId: lead.id,

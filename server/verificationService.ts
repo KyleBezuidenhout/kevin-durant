@@ -1,6 +1,6 @@
 /**
  * Mail Tester Ninja Verification Service
- * Handles email verification with dual API key rotation and rate limiting
+ * Single API key with rate limiting
  */
 
 import axios from 'axios';
@@ -15,111 +15,75 @@ export interface VerificationResult {
   mx?: string;
 }
 
-interface ApiKey {
-  key: string;
-  requestCount: number;
-  windowStart: number;
-  maxRequests: number; // 35 for Starter plan
-  windowDuration: number; // 30 seconds in milliseconds
-}
-
 class VerificationService {
-  private apiKeys: ApiKey[] = [];
-  private currentKeyIndex = 0;
+  private apiKey: string;
+  private requestCount: number = 0;
+  private windowStart: number = Date.now();
+  private maxRequests: number;
+  private windowDuration: number = 30000; // 30 seconds
   private readonly API_ENDPOINT = 'https://happy.mailtester.ninja/ninja';
 
-  constructor(keys: string[]) {
-    // Initialize API keys with rate limit tracking
-    // Starter plan: 35 emails / 30 seconds
-    this.apiKeys = keys.map(key => ({
-      key: key.replace(/[{}]/g, ''), // Remove curly braces if present
-      requestCount: 0,
-      windowStart: Date.now(),
-      maxRequests: 35,
-      windowDuration: 30000, // 30 seconds
-    }));
+  constructor(apiKey: string, maxRequestsPerWindow: number = 66) {
+    // Default to 66 requests per 30s window (with 4-request safety buffer)
+    // Will be updated when Ultimate plan key is provided
+    this.apiKey = apiKey.replace(/[{}]/g, ''); // Remove curly braces if present
+    this.maxRequests = maxRequestsPerWindow;
   }
 
   /**
-   * Gets the next available API key, rotating if necessary
+   * Waits until rate limit window resets if needed
    */
-  private getAvailableKey(): ApiKey | null {
+  private async waitForRateLimit(): Promise<void> {
     const now = Date.now();
 
-    // Check all keys for availability
-    for (let i = 0; i < this.apiKeys.length; i++) {
-      const keyIndex = (this.currentKeyIndex + i) % this.apiKeys.length;
-      const apiKey = this.apiKeys[keyIndex];
+    // Reset window if 30 seconds have passed
+    if (now - this.windowStart >= this.windowDuration) {
+      this.requestCount = 0;
+      this.windowStart = now;
+      return;
+    }
 
-      if (!apiKey) continue;
-
-      // Reset window if 30 seconds have passed
-      if (now - apiKey.windowStart >= apiKey.windowDuration) {
-        apiKey.requestCount = 0;
-        apiKey.windowStart = now;
+    // Check if we've hit the limit
+    if (this.requestCount >= this.maxRequests) {
+      const waitTime = this.windowDuration - (now - this.windowStart);
+      
+      if (waitTime > 0) {
+        console.log(`[Verification] Rate limit reached (${this.requestCount}/${this.maxRequests}), waiting ${waitTime}ms...`);
+        await new Promise(resolve => setTimeout(resolve, waitTime + 100)); // Add 100ms buffer
+        
+        // Reset after waiting
+        this.requestCount = 0;
+        this.windowStart = Date.now();
       }
-
-      // Check if this key has capacity
-      if (apiKey.requestCount < apiKey.maxRequests) {
-        this.currentKeyIndex = keyIndex;
-        return apiKey;
-      }
     }
-
-    return null; // All keys exhausted
-  }
-
-  /**
-   * Waits until an API key becomes available
-   */
-  private async waitForAvailableKey(): Promise<ApiKey> {
-    let apiKey = this.getAvailableKey();
-
-    if (apiKey) {
-      return apiKey;
-    }
-
-    // Calculate wait time until the oldest window expires
-    const now = Date.now();
-    const oldestKey = this.apiKeys.reduce((oldest, key) => 
-      key.windowStart < oldest.windowStart ? key : oldest
-    );
-
-    const waitTime = oldestKey.windowDuration - (now - oldestKey.windowStart);
-
-    if (waitTime > 0) {
-      console.log(`[Verification] Rate limit reached, waiting ${waitTime}ms...`);
-      await new Promise(resolve => setTimeout(resolve, waitTime + 100)); // Add 100ms buffer
-    }
-
-    // Recursively try again
-    return this.waitForAvailableKey();
   }
 
   /**
    * Detects verification status from API response
    */
-  private detectStatus(response: any): 'valid' | 'invalid' | 'catch-all' | 'unknown' {
-    const code = response.code?.toString().toLowerCase() || '';
-    const message = response.message?.toString().toLowerCase() || '';
+  private detectStatus(data: any): 'valid' | 'invalid' | 'catch-all' | 'unknown' {
+    const code = data.code?.toString() || '';
+    const message = data.message?.toString().toLowerCase() || '';
 
     // Valid email
     if (
-      code === '200' ||
       code === 'ok' ||
-      message.includes('valid') ||
-      message.includes('deliverable') ||
-      message.includes('ok')
+      code === '250' ||
+      code === '200' ||
+      message.includes('accepted') ||
+      message.includes('ok') ||
+      message.includes('valid')
     ) {
       return 'valid';
     }
 
     // Catch-all domain
     if (
+      code === 'catch_all' ||
+      code === 'catch-all' ||
       message.includes('catch') ||
-      message.includes('accept') ||
-      message.includes('all') ||
-      message.includes('unknown')
+      message.includes('accept all') ||
+      message.includes('accept_all')
     ) {
       return 'catch-all';
     }
@@ -141,25 +105,28 @@ class VerificationService {
   }
 
   /**
-   * Verifies a single email address
+   * Verifies a single email address with retry logic for rate limits
    */
-  async verifyEmail(email: string): Promise<VerificationResult> {
+  async verifyEmail(email: string, retryCount = 0): Promise<VerificationResult> {
+    const MAX_RETRIES = 3;
+    const BASE_DELAY = 2000; // 2 seconds
+
     try {
-      // Wait for an available API key
-      const apiKey = await this.waitForAvailableKey();
+      // Wait for rate limit if needed
+      await this.waitForRateLimit();
 
       // Make the API request
       const response = await axios.get(this.API_ENDPOINT, {
         params: {
           email,
-          key: apiKey.key,
+          key: this.apiKey,
         },
         timeout: 10000, // 10 second timeout
         family: 4, // Force IPv4
       });
 
       // Increment request count
-      apiKey.requestCount++;
+      this.requestCount++;
 
       // Detect status from response
       const status = this.detectStatus(response.data);
@@ -174,6 +141,15 @@ class VerificationService {
         mx: response.data.mx?.toString(),
       };
     } catch (error: any) {
+      // Handle 429 (Too Many Requests) with exponential backoff
+      if (error.response?.status === 429 && retryCount < MAX_RETRIES) {
+        const delay = BASE_DELAY * Math.pow(2, retryCount); // Exponential backoff: 2s, 4s, 8s
+        console.warn(`[Verification] Rate limit 429 for ${email}, retrying in ${delay}ms (attempt ${retryCount + 1}/${MAX_RETRIES})`);
+        
+        await new Promise(resolve => setTimeout(resolve, delay));
+        return this.verifyEmail(email, retryCount + 1);
+      }
+
       console.error(`[Verification] Error verifying ${email}:`, error.message);
 
       return {
@@ -185,80 +161,44 @@ class VerificationService {
   }
 
   /**
-   * Verifies multiple emails with smart logic:
-   * - Stops at first valid email
-   * - If no valid found, returns highest-scoring catch-all
-   * - If no valid or catch-all, returns null
+   * Verifies ALL permutations and returns ALL results
+   * Matches Google Sheets workflow: verify everything first, deduplicate later
    */
-  async verifyPermutations(permutations: Array<{ email: string; score: number; pattern: string }>): Promise<{
+  async verifyAllPermutations(permutations: Array<{ email: string; score: number; pattern: string }>): Promise<Array<{
     email: string;
     pattern: string;
     score: number;
-    status: 'valid' | 'catch-all' | 'invalid';
+    status: 'valid' | 'catch-all' | 'invalid' | 'unknown';
     code?: string;
     message?: string;
     mx?: string;
-    apiCallsUsed: number;
-  } | null> {
-    let bestCatchAll: {
+  }>> {
+    const results: Array<{
       email: string;
       pattern: string;
       score: number;
-      status: 'catch-all';
+      status: 'valid' | 'catch-all' | 'invalid' | 'unknown';
       code?: string;
       message?: string;
       mx?: string;
-    } | null = null;
+    }> = [];
 
-    let apiCallsUsed = 0;
-
-    // Verify permutations in order (highest score first)
+    // Verify ALL permutations (no early stopping)
     for (const perm of permutations) {
-      apiCallsUsed++;
       const result = await this.verifyEmail(perm.email);
 
-      if (result.status === 'valid') {
-        // Found a valid email! Stop immediately
-        return {
-          email: perm.email,
-          pattern: perm.pattern,
-          score: perm.score,
-          status: 'valid',
-          code: result.code,
-          message: result.message,
-          mx: result.mx,
-          apiCallsUsed,
-        };
-      }
-
-      if (result.status === 'catch-all') {
-        // Track the highest-scoring catch-all
-        if (!bestCatchAll || perm.score > bestCatchAll.score) {
-          bestCatchAll = {
-            email: perm.email,
-            pattern: perm.pattern,
-            score: perm.score,
-            status: 'catch-all',
-            code: result.code,
-            message: result.message,
-            mx: result.mx,
-          };
-        }
-      }
-
-      // Continue to next permutation
+      results.push({
+        email: perm.email,
+        pattern: perm.pattern,
+        score: perm.score,
+        status: result.status,
+        code: result.code,
+        message: result.message,
+        mx: result.mx,
+      });
     }
 
-    // No valid found, return best catch-all if available
-    if (bestCatchAll) {
-      return {
-        ...bestCatchAll,
-        apiCallsUsed,
-      };
-    }
-
-    // No valid or catch-all found
-    return null;
+    return results;
   }
 
   /**
@@ -266,12 +206,15 @@ class VerificationService {
    */
   getRateLimitStatus() {
     const now = Date.now();
-    return this.apiKeys.map((key, index) => ({
-      keyIndex: index,
-      requestsUsed: key.requestCount,
-      maxRequests: key.maxRequests,
-      windowTimeRemaining: Math.max(0, key.windowDuration - (now - key.windowStart)),
-    }));
+    const timeRemaining = this.windowDuration - (now - this.windowStart);
+    
+    return {
+      requestCount: this.requestCount,
+      maxRequests: this.maxRequests,
+      windowDuration: this.windowDuration,
+      timeRemaining: Math.max(0, timeRemaining),
+      available: this.maxRequests - this.requestCount,
+    };
   }
 }
 

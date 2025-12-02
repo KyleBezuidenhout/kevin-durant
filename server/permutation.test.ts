@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generatePermutations } from "./permutationEngine";
+import { generatePermutations, generateCorePermutations } from "./permutationEngine";
 
 describe("Permutation Engine", () => {
   it("generates 26 permutations for a valid lead", () => {
@@ -95,7 +95,7 @@ describe("Permutation Engine", () => {
     expect(largeFullName!.score).toBeGreaterThan(0);
   });
 
-  it("sorts permutations by score descending", () => {
+  it("sorts core permutations by score descending", () => {
     const lead = {
       firstName: "John",
       lastName: "Doe",
@@ -103,7 +103,9 @@ describe("Permutation Engine", () => {
       companySize: "51-500",
     };
 
-    const permutations = generatePermutations(lead);
+    // Use generateCorePermutations instead of generatePermutations
+    // Core permutations are sorted, additional permutations are separate
+    const permutations = generateCorePermutations(lead);
 
     for (let i = 0; i < permutations.length - 1; i++) {
       expect(permutations[i].score).toBeGreaterThanOrEqual(permutations[i + 1].score);
