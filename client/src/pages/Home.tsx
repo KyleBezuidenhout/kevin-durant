@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
-import { Mail, Upload, Loader2, CheckCircle2, AlertCircle, CloudUpload, Settings } from "lucide-react";
+import { Mail, Upload, Loader2, CheckCircle2, AlertCircle, CloudUpload, Settings, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import JobsList from "./JobsList";
@@ -22,6 +22,7 @@ interface ParsedLead {
 export default function Home() {
   const { user, loading: authLoading, isAuthenticated } = useAuth();
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [userName, setUserName] = useState("");
   const [csvStats, setCsvStats] = useState<{ rows: number; columns: number } | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -44,6 +45,21 @@ export default function Home() {
     onError: (error) => {
       toast.error(`Failed to create job: ${error.message}`);
       setIsProcessing(false);
+    },
+  });
+
+  const loginByNameMutation = trpc.auth.loginByName.useMutation({
+    onSuccess: () => {
+      window.location.reload();
+    },
+    onError: (error) => {
+      toast.error(`Login failed: ${error.message}`);
+    },
+  });
+
+  const logoutMutation = trpc.auth.logout.useMutation({
+    onSuccess: () => {
+      window.location.reload();
     },
   });
 
@@ -198,6 +214,13 @@ export default function Home() {
     setShowColumnMapping(false);
   };
 
+  const handleNameLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (userName.trim()) {
+      loginByNameMutation.mutate({ name: userName.trim() });
+    }
+  };
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -221,13 +244,51 @@ export default function Home() {
               Generate and verify email permutations for your leads
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
+            <form onSubmit={handleNameLogin} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="userName">Enter Your Name</Label>
+                <Input
+                  id="userName"
+                  type="text"
+                  placeholder="John Doe"
+                  value={userName}
+                  onChange={(e) => setUserName(e.target.value)}
+                  required
+                  disabled={loginByNameMutation.isPending}
+                />
+              </div>
+              <Button 
+                type="submit"
+                className="w-full" 
+                size="lg"
+                disabled={loginByNameMutation.isPending || !userName.trim()}
+              >
+                {loginByNameMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Signing In...
+                  </>
+                ) : (
+                  'Continue'
+                )}
+              </Button>
+            </form>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
             <Button 
+              variant="outline"
               className="w-full" 
               size="lg"
               onClick={() => window.location.href = getLoginUrl()}
             >
-              Sign In to Continue
+              Sign In with Manus OAuth
             </Button>
           </CardContent>
         </Card>
@@ -254,6 +315,7 @@ export default function Home() {
           <ColumnMapping
             headers={csvData.headers}
             previewRows={csvData.rows}
+            totalLeads={csvData.rows.length}
             onConfirm={handleColumnMappingConfirm}
             onCancel={handleColumnMappingCancel}
           />
@@ -280,6 +342,7 @@ export default function Home() {
             </div>
 
             <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground mr-2">Welcome, {user?.name || 'User'}</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -287,6 +350,15 @@ export default function Home() {
               >
                 <Settings className="w-4 h-4 mr-2" />
                 Notifications
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => logoutMutation.mutate()}
+                disabled={logoutMutation.isPending}
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Logout
               </Button>
             </div>
           </div>

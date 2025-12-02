@@ -8,6 +8,7 @@ import { generatePermutations, generateCorePermutations, generateAdditionalPermu
 import VerificationService from "./verificationService";
 import { TRPCError } from "@trpc/server";
 import { processJob, activeJobs } from "./jobProcessor";
+import jwt from "jsonwebtoken";
 
 export const appRouter = router({
   system: systemRouter,
@@ -20,6 +21,40 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    loginByName: publicProcedure
+      .input(z.object({ name: z.string().min(1).max(100) }))
+      .mutation(async ({ ctx, input }) => {
+        const { name } = input;
+        
+        // Find or create user by name
+        let user = await db.getUserByName(name);
+        
+        if (!user) {
+          // Create new user with name-based openId
+          const openId = `name_${name.toLowerCase().replace(/\s+/g, '_')}_${Date.now()}`;
+          const userId = await db.createUser({
+            openId,
+            name,
+            email: null,
+            loginMethod: 'name',
+          });
+          user = await db.getUserById(userId);
+        }
+        
+        if (!user) {
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Failed to create user' });
+        }
+        
+        // Update last signed in
+        await db.updateUserLastSignedIn(user.id);
+        
+        // Set session cookie
+        const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, { expiresIn: '30d' });
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie(COOKIE_NAME, token, cookieOptions);
+        
+        return { user };
+      }),
   }),
 
   jobs: router({
@@ -107,6 +142,89 @@ export const appRouter = router({
         }
 
         await db.updateJobProgress(input.jobId, { status: 'cancelled' });
+
+        return { success: true };
+      }),
+
+    // Re-run failed leads from Quick mode in Deep mode
+    rerunInDeepMode: protectedProcedure
+      .input(z.object({ jobId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const job = await db.getJobById(input.jobId);
+
+        if (!job || job.userId !== ctx.user.id) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Job not found' });
+        }
+
+        if (job.verificationMode !== 'quick') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Can only re-run Quick mode jobs' });
+        }
+
+        if (job.status !== 'completed') {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Job must be completed first' });
+        }
+
+        const apiKey = process.env.MAIL_TESTER_API_KEY;
+        if (!apiKey) {
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'API key not configured' });
+        }
+
+        // Get all leads from original job
+        const allLeads = await db.getJobLeads(input.jobId);
+        
+        // Get results to identify which leads failed
+        const results = await db.getJobResults(input.jobId);
+        const validLeadIds = new Set(results.filter(r => r.verificationStatus === 'valid').map(r => r.leadId));
+        
+        // Filter to only failed leads (no valid email found)
+        const failedLeads = allLeads.filter(lead => !validLeadIds.has(lead.id));
+
+        if (failedLeads.length === 0) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: 'No failed leads to re-run' });
+        }
+
+        // Create new job for failed leads in Deep mode
+        const newJobId = await db.createJob(
+          ctx.user.id,
+          failedLeads.length,
+          `${job.filename || 'Untitled'} (Re-run)`,
+          'deep'
+        );
+
+        // Update new job to reference parent
+        await db.updateJobParent(newJobId, input.jobId);
+
+        // Copy failed leads to new job
+        const leadsData = failedLeads.map(lead => ({
+          jobId: newJobId,
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          companyWebsite: lead.companyWebsite,
+          companySize: lead.companySize || null,
+          originalData: lead.originalData,
+        }));
+        await db.createLeads(leadsData);
+
+        // Start background processing with isRerun=true to only check additional 16 patterns
+        processJob(newJobId, apiKey, 'deep', true).catch(err => {
+          console.error(`[Job ${newJobId}] Processing error:`, err);
+          db.updateJobProgress(newJobId, { status: 'failed' });
+        });
+
+        return { jobId: newJobId, failedLeadsCount: failedLeads.length };
+      }),
+
+    // Delete a job (soft delete)
+    delete: protectedProcedure
+      .input(z.object({ jobId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        const job = await db.getJobById(input.jobId);
+
+        if (!job || job.userId !== ctx.user.id) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: 'Job not found' });
+        }
+
+        await db.deleteJob(input.jobId);
 
         return { success: true };
       }),

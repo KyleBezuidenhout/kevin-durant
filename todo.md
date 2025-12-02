@@ -215,3 +215,42 @@
 - [ ] Test Deep Mode with sample CSV (26 patterns)
 - [ ] Verify Quick Mode is faster and cheaper
 - [ ] Verify Deep Mode has higher hit rate
+
+
+### Phase 25: Add Time Estimates
+- [x] Calculate estimated API calls based on lead count and mode (10 or 26 patterns)
+- [x] Calculate estimated processing time based on rate limits and batching
+- [x] Display time estimate in ColumnMapping component before job creation
+- [x] Show estimate in minutes/seconds format
+- [x] Update estimate when mode selection changes
+- [x] Update estimate when lead count changes
+
+### Phase 26: Add Smart Mode Switching for Failed Leads
+- [x] Add "Re-run in Deep Mode" button for Quick mode jobs
+- [x] Extract failed/invalid leads from completed Quick mode jobs
+- [x] Create new Deep mode job with only the failed leads
+- [x] Link original and re-run jobs with parentJobId tracking
+- [x] When re-running, only verify the 16 additional patterns (not the 10 already checked)
+- [x] Update jobProcessor to detect re-runs and use generateAdditionalPermutations
+- [x] Show re-run button only for Quick mode jobs with invalid leads
+- [x] Prevent re-running Deep mode jobs (button only shows for Quick mode)
+
+### Phase 27: UI Job Deletion Feature
+- [x] Add deletedAt timestamp field to jobs table schema
+- [x] Add "Delete" button to job cards in UI
+- [x] Implement soft delete (set deletedAt, don't remove from database)
+- [x] Filter out deleted jobs from job list queries
+- [x] Keep all database records (jobs, leads, permutations, results) intact
+- [x] Add confirmation dialog before deletion
+- [x] Test deletion doesn't affect database integrity - 3 tests passing
+
+### Phase 28: Simple Name-Based Profile System
+- [x] Create simple name entry page (no password required)
+- [x] Add auth endpoint to find or create user by name
+- [x] Store user name in session cookie (30 day expiry)
+- [x] Update Home page to show name entry for unauthenticated users
+- [x] Ensure job isolation - users only see jobs created under their name (via userId)
+- [x] Test multi-user isolation (Name A can't see Name B's jobs) - 9 tests passing
+- [x] Keep Manus OAuth as alternative login method
+- [x] Add logout button to header
+- [x] Test name-based login flow - all tests passing

@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 interface ColumnMappingProps {
   headers: string[];
   previewRows: string[][];
+  totalLeads: number;
   onConfirm: (mapping: {
     firstName: number;
     lastName: number;
@@ -21,12 +22,31 @@ interface ColumnMappingProps {
   onCancel: () => void;
 }
 
-export default function ColumnMapping({ headers, previewRows, onConfirm, onCancel }: ColumnMappingProps) {
+export default function ColumnMapping({ headers, previewRows, totalLeads, onConfirm, onCancel }: ColumnMappingProps) {
   const [firstNameCol, setFirstNameCol] = useState<string>("");
   const [lastNameCol, setLastNameCol] = useState<string>("");
   const [websiteCol, setWebsiteCol] = useState<string>("");
   const [companySizeCol, setCompanySizeCol] = useState<string>("");
   const [verificationMode, setVerificationMode] = useState<'quick' | 'deep'>('deep');
+
+  // Calculate time estimate
+  const calculateTimeEstimate = (mode: 'quick' | 'deep') => {
+    const patternsPerLead = mode === 'quick' ? 10 : 26;
+    const totalEmails = totalLeads * patternsPerLead;
+    const batchSize = 165; // Ultimate plan rate limit with safety buffer
+    const batchCount = Math.ceil(totalEmails / batchSize);
+    const secondsPerBatch = 30; // Rate limit window
+    const totalSeconds = batchCount * secondsPerBatch;
+    
+    if (totalSeconds < 60) {
+      return `~${totalSeconds} seconds`;
+    } else {
+      const minutes = Math.ceil(totalSeconds / 60);
+      return `~${minutes} minute${minutes > 1 ? 's' : ''}`;
+    }
+  };
+
+  const timeEstimate = calculateTimeEstimate(verificationMode);
 
   // Auto-detect columns on mount
   useState(() => {
@@ -162,6 +182,11 @@ export default function ColumnMapping({ headers, previewRows, onConfirm, onCance
                   <p className="text-xs text-muted-foreground">
                     10 email patterns per lead. Faster processing, lower API usage. ~50% hit rate.
                   </p>
+                  {verificationMode === 'quick' && (
+                    <p className="text-xs text-primary font-medium mt-1">
+                      Est. time: {calculateTimeEstimate('quick')}
+                    </p>
+                  )}
                 </div>
               </label>
 
@@ -182,6 +207,11 @@ export default function ColumnMapping({ headers, previewRows, onConfirm, onCance
                   <p className="text-xs text-muted-foreground">
                     26 email patterns per lead. Thorough verification, higher hit rate. Recommended.
                   </p>
+                  {verificationMode === 'deep' && (
+                    <p className="text-xs text-primary font-medium mt-1">
+                      Est. time: {calculateTimeEstimate('deep')}
+                    </p>
+                  )}
                 </div>
               </label>
             </div>

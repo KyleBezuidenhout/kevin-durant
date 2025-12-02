@@ -1,4 +1,4 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, jobs, leads, permutations, results, InsertJob, InsertLead, InsertPermutation, InsertResult, scheduledJobs, InsertScheduledJob, apiUsage, InsertApiUsage } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -88,6 +88,37 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
+export async function getUserByName(name: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(users).where(and(eq(users.name, name), eq(users.loginMethod, 'name'))).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserById(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+
+  const result = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createUser(user: InsertUser) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  const result = await db.insert(users).values(user);
+  return result[0].insertId;
+}
+
+export async function updateUserLastSignedIn(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userId));
+}
+
 // ==================== JOB MANAGEMENT ====================
 
 export async function createJob(userId: number, totalLeads: number, filename?: string, verificationMode: 'quick' | 'deep' = 'deep') {
@@ -117,7 +148,7 @@ export async function getUserJobs(userId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  return db.select().from(jobs).where(eq(jobs.userId, userId)).orderBy(desc(jobs.createdAt));
+  return db.select().from(jobs).where(and(eq(jobs.userId, userId), isNull(jobs.deletedAt))).orderBy(desc(jobs.createdAt));
 }
 
 export async function updateJobProgress(jobId: number, updates: {
@@ -138,10 +169,21 @@ export async function completeJob(jobId: number) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  await db.update(jobs).set({
-    status: "completed",
-    completedAt: new Date(),
-  }).where(eq(jobs.id, jobId));
+  await db.update(jobs).set({ status: "completed", completedAt: new Date() }).where(eq(jobs.id, jobId));
+}
+
+export async function updateJobParent(jobId: number, parentJobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(jobs).set({ parentJobId }).where(eq(jobs.id, jobId));
+}
+
+export async function deleteJob(jobId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  await db.update(jobs).set({ deletedAt: new Date() }).where(eq(jobs.id, jobId));
 }
 
 // ==================== LEAD MANAGEMENT ====================

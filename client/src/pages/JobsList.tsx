@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Search, Filter } from "lucide-react";
+import { Download, CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Search, Filter, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { notifyJobCompletion } from "@/lib/notifications";
@@ -89,6 +89,25 @@ export default function JobsList() {
     { jobId: selectedJobId!, status: "invalid" },
     { enabled: false }
   );
+
+  const rerunMutation = trpc.jobs.rerunInDeepMode.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Re-running ${data.failedLeadsCount} failed leads in Deep mode...`);
+    },
+    onError: (error) => {
+      toast.error(`Re-run failed: ${error.message}`);
+    },
+  });
+
+  const deleteMutation = trpc.jobs.delete.useMutation({
+    onSuccess: () => {
+      toast.success('Job deleted successfully');
+      setSelectedJobId(null);
+    },
+    onError: (error) => {
+      toast.error(`Delete failed: ${error.message}`);
+    },
+  });
 
   const handleExport = async (status: "all" | "valid" | "catch-all" | "invalid") => {
     if (!selectedJobId) return;
@@ -322,7 +341,23 @@ export default function JobsList() {
                         </CardDescription>
                       </div>
                     </div>
-                    {getStatusBadge(job.status)}
+                    <div className="flex items-center gap-2">
+                      {getStatusBadge(job.status)}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm(`Delete job "${job.filename || `Job #${job.id}`}"? This will hide it from your list but keep all data in the database.`)) {
+                            deleteMutation.mutate({ jobId: job.id });
+                          }
+                        }}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -356,7 +391,30 @@ export default function JobsList() {
                   )}
 
                   {job.status === "completed" && selectedJobId === job.id && (
-                    <div className="flex flex-wrap gap-2 pt-2">
+                    <div className="space-y-2 pt-2">
+                      {/* Re-run button for Quick mode jobs */}
+                      {job.verificationMode === 'quick' && job.invalidCount > 0 && (
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="w-full"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            rerunMutation.mutate({ jobId: job.id });
+                          }}
+                          disabled={rerunMutation.isPending}
+                        >
+                          {rerunMutation.isPending ? (
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          ) : (
+                            <RefreshCw className="w-4 h-4 mr-2" />
+                          )}
+                          Re-run Failed Leads in Deep Mode ({job.invalidCount} leads)
+                        </Button>
+                      )}
+                      
+                      {/* Export buttons */}
+                      <div className="flex flex-wrap gap-2">
                       <Button
                         size="sm"
                         variant="outline"
@@ -404,6 +462,7 @@ export default function JobsList() {
                         <XCircle className="w-4 h-4 mr-2" />
                         Export Invalid
                       </Button>
+                      </div>
                     </div>
                   )}
                 </CardContent>

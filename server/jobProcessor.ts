@@ -9,7 +9,7 @@
  */
 
 import VerificationService from './verificationService';
-import { generateAllPermutations, generateCorePermutations } from './permutationEngine';
+import { generateAllPermutations, generateCorePermutations, generateAdditionalPermutations } from './permutationEngine';
 import * as db from './db';
 
 interface ActiveJob {
@@ -21,8 +21,8 @@ export const activeJobs = new Map<number, ActiveJob>();
 
 const BATCH_SIZE = 165; // Ultimate plan rate limit with 5-request buffer
 
-export async function processJob(jobId: number, apiKey: string, verificationMode: 'quick' | 'deep' = 'deep') {
-  console.log(`[Job ${jobId}] Starting processing with ${verificationMode} mode...`);
+export async function processJob(jobId: number, apiKey: string, verificationMode: 'quick' | 'deep' = 'deep', isRerun: boolean = false) {
+  console.log(`[Job ${jobId}] Starting processing with ${verificationMode} mode${isRerun ? ' (re-run - additional patterns only)' : ''}...`);
 
   // Mark job as active
   activeJobs.set(jobId, { status: 'processing', cancel: false });
@@ -48,19 +48,33 @@ export async function processJob(jobId: number, apiKey: string, verificationMode
     }> = [];
 
     for (const lead of leads) {
-      const permutations = verificationMode === 'quick'
-        ? generateCorePermutations({
-            firstName: lead.firstName,
-            lastName: lead.lastName,
-            companyWebsite: lead.companyWebsite,
-            companySize: lead.companySize || undefined,
-          })
-        : generateAllPermutations({
-            firstName: lead.firstName,
-            lastName: lead.lastName,
-            companyWebsite: lead.companyWebsite,
-            companySize: lead.companySize || undefined,
-          });
+      let permutations;
+      
+      if (verificationMode === 'quick') {
+        // Quick mode: 10 core patterns
+        permutations = generateCorePermutations({
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          companyWebsite: lead.companyWebsite,
+          companySize: lead.companySize || undefined,
+        });
+      } else if (isRerun) {
+        // Deep mode re-run: only 16 additional patterns (10 already checked in Quick mode)
+        permutations = generateAdditionalPermutations({
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          companyWebsite: lead.companyWebsite,
+          companySize: lead.companySize || undefined,
+        });
+      } else {
+        // Deep mode fresh: all 26 patterns
+        permutations = generateAllPermutations({
+          firstName: lead.firstName,
+          lastName: lead.lastName,
+          companyWebsite: lead.companyWebsite,
+          companySize: lead.companySize || undefined,
+        });
+      }
 
       permutations.forEach(p => {
         allPermutations.push({
