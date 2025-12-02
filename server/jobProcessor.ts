@@ -20,9 +20,10 @@ interface ActiveJob {
 export const activeJobs = new Map<number, ActiveJob>();
 
 const BATCH_SIZE = 165; // Ultimate plan rate limit with 5-request buffer
+const CONCURRENCY = 10; // Process 10 emails concurrently for speed
 
-export async function processJob(jobId: number, apiKey: string, verificationMode: 'quick' | 'deep' = 'deep', isRerun: boolean = false) {
-  console.log(`[Job ${jobId}] Starting processing with ${verificationMode} mode${isRerun ? ' (re-run - additional patterns only)' : ''}...`);
+export async function processJob(jobId: number, apiKey: string) {
+  console.log(`[Job ${jobId}] Starting processing with all 26 permutations...`);
 
   // Mark job as active
   activeJobs.set(jobId, { status: 'processing', cancel: false });
@@ -48,33 +49,13 @@ export async function processJob(jobId: number, apiKey: string, verificationMode
     }> = [];
 
     for (const lead of leads) {
-      let permutations;
-      
-      if (verificationMode === 'quick') {
-        // Quick mode: 10 core patterns
-        permutations = generateCorePermutations({
-          firstName: lead.firstName,
-          lastName: lead.lastName,
-          companyWebsite: lead.companyWebsite,
-          companySize: lead.companySize || undefined,
-        });
-      } else if (isRerun) {
-        // Deep mode re-run: only 16 additional patterns (10 already checked in Quick mode)
-        permutations = generateAdditionalPermutations({
-          firstName: lead.firstName,
-          lastName: lead.lastName,
-          companyWebsite: lead.companyWebsite,
-          companySize: lead.companySize || undefined,
-        });
-      } else {
-        // Deep mode fresh: all 26 patterns
-        permutations = generateAllPermutations({
-          firstName: lead.firstName,
-          lastName: lead.lastName,
-          companyWebsite: lead.companyWebsite,
-          companySize: lead.companySize || undefined,
-        });
-      }
+      // Always use all 26 patterns
+      const permutations = generateAllPermutations({
+        firstName: lead.firstName,
+        lastName: lead.lastName,
+        companyWebsite: lead.companyWebsite,
+        companySize: lead.companySize || undefined,
+      });
 
       permutations.forEach(p => {
         allPermutations.push({
@@ -113,38 +94,48 @@ export async function processJob(jobId: number, apiKey: string, verificationMode
       const batch = allPermutations.slice(i, i + BATCH_SIZE);
       console.log(`[Job ${jobId}] Verifying batch ${Math.floor(i / BATCH_SIZE) + 1}/${Math.ceil(allPermutations.length / BATCH_SIZE)} (${batch.length} emails)...`);
 
-      // Verify batch (sequential within batch to respect rate limit)
+      // Verify batch with parallel processing (CONCURRENCY at a time)
       const batchResults = [];
-      for (const perm of batch) {
-        try {
-          const result = await verificationService.verifyEmail(perm.email);
-          apiCallsUsed++;
-
-          batchResults.push({
-            leadId: perm.leadId,
-            email: perm.email,
-            pattern: perm.pattern,
-            score: perm.score,
-            status: result.status,
-            code: result.code || null,
-            message: result.message || null,
-            mx: result.mx || null,
-          });
-
-          verifiedCount++;
-        } catch (error: any) {
-          console.error(`[Job ${jobId}] Error verifying ${perm.email}:`, error.message);
-          batchResults.push({
-            leadId: perm.leadId,
-            email: perm.email,
-            pattern: perm.pattern,
-            score: perm.score,
-            status: 'unknown' as const,
-            code: null,
-            message: error.message,
-            mx: null,
-          });
-        }
+      
+      // Process in chunks of CONCURRENCY
+      for (let j = 0; j < batch.length; j += CONCURRENCY) {
+        const chunk = batch.slice(j, j + CONCURRENCY);
+        
+        // Verify all emails in chunk concurrently
+        const chunkPromises = chunk.map(async (perm) => {
+          try {
+            const result = await verificationService.verifyEmail(perm.email);
+            apiCallsUsed++;
+            verifiedCount++;
+            
+            return {
+              leadId: perm.leadId,
+              email: perm.email,
+              pattern: perm.pattern,
+              score: perm.score,
+              status: result.status,
+              code: result.code || null,
+              message: result.message || null,
+              mx: result.mx || null,
+            };
+          } catch (error: any) {
+            console.error(`[Job ${jobId}] Error verifying ${perm.email}:`, error.message);
+            return {
+              leadId: perm.leadId,
+              email: perm.email,
+              pattern: perm.pattern,
+              score: perm.score,
+              status: 'unknown' as const,
+              code: null,
+              message: error.message,
+              mx: null,
+            };
+          }
+        });
+        
+        // Wait for all concurrent verifications to complete
+        const chunkResults = await Promise.all(chunkPromises);
+        batchResults.push(...chunkResults);
       }
 
       allResults.push(...batchResults);

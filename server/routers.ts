@@ -64,7 +64,6 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         filename: z.string().optional(),
-        verificationMode: z.enum(['quick', 'deep']).default('deep'),
         leads: z.array(z.object({
           firstName: z.string(),
           lastName: z.string(),
@@ -74,7 +73,7 @@ export const appRouter = router({
         })),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { leads, filename, verificationMode } = input;
+        const { leads, filename } = input;
         
         const apiKey = process.env.MAIL_TESTER_API_KEY;
         
@@ -86,7 +85,7 @@ export const appRouter = router({
         }
 
         // Create job
-        const jobId = await db.createJob(ctx.user.id, leads.length, filename, verificationMode);
+        const jobId = await db.createJob(ctx.user.id, leads.length, filename);
 
         // Store leads
         const leadsData = leads.map(lead => ({
@@ -100,7 +99,7 @@ export const appRouter = router({
         await db.createLeads(leadsData);
 
         // Start background processing
-        processJob(jobId, apiKey, verificationMode).catch(err => {
+        processJob(jobId, apiKey).catch(err => {
           console.error(`[Job ${jobId}] Processing error:`, err);
           db.updateJobProgress(jobId, { status: 'failed' });
         });
@@ -161,72 +160,6 @@ export const appRouter = router({
         await db.updateJobProgress(input.jobId, { status: 'cancelled' });
 
         return { success: true };
-      }),
-
-    // Re-run failed leads from Quick mode in Deep mode
-    rerunInDeepMode: protectedProcedure
-      .input(z.object({ jobId: z.number() }))
-      .mutation(async ({ ctx, input }) => {
-        const job = await db.getJobById(input.jobId);
-
-        if (!job || job.userId !== ctx.user.id) {
-          throw new TRPCError({ code: 'NOT_FOUND', message: 'Job not found' });
-        }
-
-        // Allow re-run for all jobs (Quick→Deep uses 16 additional patterns, Deep→Deep uses all 26)
-
-        if (job.status !== 'completed') {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Job must be completed first' });
-        }
-
-        const apiKey = process.env.MAIL_TESTER_API_KEY;
-        if (!apiKey) {
-          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'API key not configured' });
-        }
-
-        // Get all leads from original job
-        const allLeads = await db.getJobLeads(input.jobId);
-        
-        // Get results to identify which leads failed
-        const results = await db.getJobResults(input.jobId);
-        const validLeadIds = new Set(results.filter(r => r.verificationStatus === 'valid').map(r => r.leadId));
-        
-        // Filter to only failed leads (no valid email found)
-        const failedLeads = allLeads.filter(lead => !validLeadIds.has(lead.id));
-
-        if (failedLeads.length === 0) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: 'No failed leads to re-run' });
-        }
-
-        // Create new job for failed leads in Deep mode
-        const newJobId = await db.createJob(
-          ctx.user.id,
-          failedLeads.length,
-          `${job.filename || 'Untitled'} (Re-run)`,
-          'deep'
-        );
-
-        // Update new job to reference parent
-        await db.updateJobParent(newJobId, input.jobId);
-
-        // Copy failed leads to new job
-        const leadsData = failedLeads.map(lead => ({
-          jobId: newJobId,
-          firstName: lead.firstName,
-          lastName: lead.lastName,
-          companyWebsite: lead.companyWebsite,
-          companySize: lead.companySize || null,
-          originalData: lead.originalData,
-        }));
-        await db.createLeads(leadsData);
-
-        // Start background processing with isRerun=true to only check additional 16 patterns
-        processJob(newJobId, apiKey, 'deep', true).catch(err => {
-          console.error(`[Job ${newJobId}] Processing error:`, err);
-          db.updateJobProgress(newJobId, { status: 'failed' });
-        });
-
-        return { jobId: newJobId, failedLeadsCount: failedLeads.length };
       }),
 
     // Delete a job (soft delete)

@@ -121,7 +121,7 @@ class VerificationService {
           email,
           key: this.apiKey,
         },
-        timeout: 10000, // 10 second timeout
+        timeout: 30000, // 30 second timeout (some verifications take longer)
         family: 4, // Force IPv4
       });
 

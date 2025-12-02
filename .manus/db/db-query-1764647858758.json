@@ -1,0 +1,19 @@
+{
+  "query": "SELECT id, filename, status, processedLeads, totalLeads, validCount, invalidCount FROM jobs WHERE status = 'processing' ORDER BY id DESC LIMIT 3;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 4FNNaGt9E4UWMUa.root --database 6zwaXsAouWf7shxQi4GEqj --execute SELECT id, filename, status, processedLeads, totalLeads, validCount, invalidCount FROM jobs WHERE status = 'processing' ORDER BY id DESC LIMIT 3;",
+  "rows": [
+    {
+      "id": "30030",
+      "filename": "Permutation-_Import-MVPTestCSV(1).csv (Re-run)",
+      "status": "processing",
+      "processedLeads": "10",
+      "totalLeads": "31",
+      "validCount": "0",
+      "invalidCount": "0"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tfilename\tstatus\tprocessedLeads\ttotalLeads\tvalidCount\tinvalidCount\n30030\tPermutation-_Import-MVPTestCSV(1).csv (Re-run)\tprocessing\t10\t31\t0\t0\n",
+  "stderr": "",
+  "execution_time_ms": 50
+}

@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Search, Filter, RefreshCw, Trash2 } from "lucide-react";
+import { Download, CheckCircle2, XCircle, Clock, Loader2, AlertCircle, Search, Filter, RefreshCw, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { notifyJobCompletion } from "@/lib/notifications";
@@ -90,12 +90,14 @@ export default function JobsList() {
     { enabled: false }
   );
 
-  const rerunMutation = trpc.jobs.rerunInDeepMode.useMutation({
-    onSuccess: (data) => {
-      toast.success(`Re-running ${data.failedLeadsCount} failed leads in Deep mode...`);
+  // Re-run feature removed - always use 26 permutations
+
+  const cancelMutation = trpc.jobs.cancel.useMutation({
+    onSuccess: () => {
+      toast.success('Job cancelled successfully');
     },
     onError: (error) => {
-      toast.error(`Re-run failed: ${error.message}`);
+      toast.error(`Cancel failed: ${error.message}`);
     },
   });
 
@@ -398,35 +400,30 @@ export default function JobsList() {
                         <span className="font-medium">{Math.round(progress)}%</span>
                       </div>
                       <Progress value={progress} />
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        className="w-full mt-2"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm('Are you sure you want to cancel this job?')) {
+                            cancelMutation.mutate({ jobId: job.id });
+                          }
+                        }}
+                        disabled={cancelMutation.isPending}
+                      >
+                        {cancelMutation.isPending ? (
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        ) : (
+                          <X className="w-4 h-4 mr-2" />
+                        )}
+                        Cancel Job
+                      </Button>
                     </div>
                   )}
 
                   {job.status === "completed" && selectedJobId === job.id && (
                     <div className="space-y-2 pt-2">
-                      {/* Re-run button for all jobs with invalid leads */}
-                      {job.invalidCount > 0 && (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          className="w-full"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            rerunMutation.mutate({ jobId: job.id });
-                          }}
-                          disabled={rerunMutation.isPending}
-                        >
-                          {rerunMutation.isPending ? (
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          ) : (
-                            <RefreshCw className="w-4 h-4 mr-2" />
-                          )}
-                          {job.verificationMode === 'quick' 
-                            ? `Re-run Failed Leads in Deep Mode (${job.invalidCount} leads)`
-                            : `Re-run Failed Leads (${job.invalidCount} leads)`
-                          }
-                        </Button>
-                      )}
-                      
                       {/* Export buttons */}
                       <div className="flex flex-wrap gap-2">
                       <Button

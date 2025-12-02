@@ -89,46 +89,4 @@ describe('Job Soft Deletion', () => {
   });
 });
 
-describe('Job Re-run with Parent Tracking', () => {
-  let testUserId: number;
-  let parentJobId: number;
-  let childJobId: number;
-
-  beforeAll(async () => {
-    // Create test user
-    const existingUser = await db.getUserByName('Test User Rerun');
-    if (existingUser) {
-      testUserId = existingUser.id;
-    } else {
-      testUserId = await db.createUser({
-        openId: `name_test_rerun_${Date.now()}`,
-        name: 'Test User Rerun',
-        email: null,
-        loginMethod: 'name',
-      });
-    }
-
-    // Create parent job (Quick mode)
-    parentJobId = await db.createJob(testUserId, 20, 'test-rerun.csv', 'quick');
-    
-    // Create child job (Deep mode re-run)
-    childJobId = await db.createJob(testUserId, 10, 'test-rerun-deep.csv', 'deep');
-    await db.updateJobParent(childJobId, parentJobId);
-  });
-
-  it('should set parent job ID on child job', async () => {
-    const childJob = await db.getJobById(childJobId);
-    expect(childJob).toBeDefined();
-    expect(childJob?.parentJobId).toBe(parentJobId);
-  });
-
-  it('should maintain parent job verification mode', async () => {
-    const parentJob = await db.getJobById(parentJobId);
-    expect(parentJob?.verificationMode).toBe('quick');
-  });
-
-  it('should set child job verification mode to deep', async () => {
-    const childJob = await db.getJobById(childJobId);
-    expect(childJob?.verificationMode).toBe('deep');
-  });
-});
+// Re-run feature removed - all jobs now use 26 permutations

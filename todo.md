@@ -289,3 +289,25 @@
 - [x] Keep smart re-run logic (quick→deep uses 16 additional patterns, deep→deep uses all 26)
 - [x] Make button text dynamic based on current mode
 - [x] Test re-run button appears and works correctly
+
+
+### Phase 33: Implement Parallel Email Verification
+- [x] Identified issue: Sequential verification is too slow (10-30s per email)
+- [x] Increased timeout from 10s to 30s for better reliability
+- [ ] Implement concurrent batch processing (verify 5-10 emails at once)
+- [ ] Add concurrency control to respect API rate limits
+- [ ] Update job processor to use parallel verification
+- [ ] Test parallel processing speeds up verification significantly
+
+
+### Phase 34: Simplify to Single 26-Permutation Mode
+- [x] Remove Quick/Deep mode selection from ColumnMapping UI
+- [x] Remove verificationMode field from jobs table schema
+- [x] Remove re-run endpoint from backend
+- [x] Remove re-run button from JobsList UI
+- [x] Update job processor to always use all 26 permutations
+- [x] Keep verify-then-deduplicate workflow
+- [x] Implement parallel processing (10 concurrent verifications for 10x speed)
+- [x] Increased API timeout from 10s to 30s for reliability
+- [x] Add cancel job endpoint and UI button
+- [x] Test simplified system works correctly - 78 tests passing

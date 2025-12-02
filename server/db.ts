@@ -118,7 +118,7 @@ export async function updateUserLastSignedIn(userId: number) {
 
 // ==================== JOB MANAGEMENT ====================
 
-export async function createJob(userId: number, totalLeads: number, filename?: string, verificationMode: 'quick' | 'deep' = 'deep') {
+export async function createJob(userId: number, totalLeads: number, filename?: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
@@ -126,7 +126,6 @@ export async function createJob(userId: number, totalLeads: number, filename?: s
     userId,
     totalLeads,
     filename: filename || null,
-    verificationMode,
     status: "pending",
   });
 

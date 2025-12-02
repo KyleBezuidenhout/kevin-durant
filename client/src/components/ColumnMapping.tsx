@@ -4,9 +4,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertCircle, CheckCircle2, Zap, Target } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 interface ColumnMappingProps {
   headers: string[];
@@ -17,7 +16,6 @@ interface ColumnMappingProps {
     lastName: number;
     companyWebsite: number;
     companySize?: number;
-    verificationMode: 'quick' | 'deep';
   }) => void;
   onCancel: () => void;
 }
@@ -27,11 +25,11 @@ export default function ColumnMapping({ headers, previewRows, totalLeads, onConf
   const [lastNameCol, setLastNameCol] = useState<string>("");
   const [websiteCol, setWebsiteCol] = useState<string>("");
   const [companySizeCol, setCompanySizeCol] = useState<string>("");
-  const [verificationMode, setVerificationMode] = useState<'quick' | 'deep'>('deep');
+  // Always use all 26 permutations
 
-  // Calculate time estimate
-  const calculateTimeEstimate = (mode: 'quick' | 'deep') => {
-    const patternsPerLead = mode === 'quick' ? 10 : 26;
+  // Calculate time estimate (always 26 permutations)
+  const calculateTimeEstimate = () => {
+    const patternsPerLead = 26; // Always use all patterns
     const totalEmails = totalLeads * patternsPerLead;
     const batchSize = 165; // Ultimate plan rate limit with safety buffer
     const batchCount = Math.ceil(totalEmails / batchSize);
@@ -46,7 +44,7 @@ export default function ColumnMapping({ headers, previewRows, totalLeads, onConf
     }
   };
 
-  const timeEstimate = calculateTimeEstimate(verificationMode);
+  const timeEstimate = calculateTimeEstimate();
 
   // Auto-detect columns on mount
   useState(() => {
@@ -74,7 +72,6 @@ export default function ColumnMapping({ headers, previewRows, totalLeads, onConf
       lastName: parseInt(lastNameCol),
       companyWebsite: parseInt(websiteCol),
       companySize: companySizeCol ? parseInt(companySizeCol) : undefined,
-      verificationMode,
     });
   };
 
@@ -161,62 +158,13 @@ export default function ColumnMapping({ headers, previewRows, totalLeads, onConf
         </div>
 
         {/* Verification Mode Selection */}
-        <div className="space-y-3">
-          <Label>Verification Mode</Label>
-          <RadioGroup value={verificationMode} onValueChange={(value) => setVerificationMode(value as 'quick' | 'deep')}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <label
-                htmlFor="mode-quick"
-                className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                  verificationMode === 'quick'
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border hover:border-primary/50'
-                }`}
-              >
-                <RadioGroupItem value="quick" id="mode-quick" className="mt-1" />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Zap className="w-4 h-4 text-primary" />
-                    <span className="font-semibold text-sm">Quick & Affordable</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    10 email patterns per lead. Faster processing, lower API usage. ~50% hit rate.
-                  </p>
-                  {verificationMode === 'quick' && (
-                    <p className="text-xs text-primary font-medium mt-1">
-                      Est. time: {calculateTimeEstimate('quick')}
-                    </p>
-                  )}
-                </div>
-              </label>
-
-              <label
-                htmlFor="mode-deep"
-                className={`flex items-start gap-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
-                  verificationMode === 'deep'
-                    ? 'border-primary bg-primary/5'
-                    : 'border-border hover:border-primary/50'
-                }`}
-              >
-                <RadioGroupItem value="deep" id="mode-deep" className="mt-1" />
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Target className="w-4 h-4 text-primary" />
-                    <span className="font-semibold text-sm">Deep Research, Effective</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    26 email patterns per lead. Thorough verification, higher hit rate. Recommended.
-                  </p>
-                  {verificationMode === 'deep' && (
-                    <p className="text-xs text-primary font-medium mt-1">
-                      Est. time: {calculateTimeEstimate('deep')}
-                    </p>
-                  )}
-                </div>
-              </label>
-            </div>
-          </RadioGroup>
-        </div>
+        {/* Time estimate info */}
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Estimated processing time: <strong>{timeEstimate}</strong> (using all 26 email patterns per lead)
+          </AlertDescription>
+        </Alert>
 
         {!isValid && (
           <Alert variant="destructive">
