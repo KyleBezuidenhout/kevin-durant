@@ -403,8 +403,8 @@ export default function JobsList() {
 
                   {job.status === "completed" && selectedJobId === job.id && (
                     <div className="space-y-2 pt-2">
-                      {/* Re-run button for Quick mode jobs */}
-                      {job.verificationMode === 'quick' && job.invalidCount > 0 && (
+                      {/* Re-run button for all jobs with invalid leads */}
+                      {job.invalidCount > 0 && (
                         <Button
                           size="sm"
                           variant="default"
@@ -420,7 +420,10 @@ export default function JobsList() {
                           ) : (
                             <RefreshCw className="w-4 h-4 mr-2" />
                           )}
-                          Re-run Failed Leads in Deep Mode ({job.invalidCount} leads)
+                          {job.verificationMode === 'quick' 
+                            ? `Re-run Failed Leads in Deep Mode (${job.invalidCount} leads)`
+                            : `Re-run Failed Leads (${job.invalidCount} leads)`
+                          }
                         </Button>
                       )}
                       

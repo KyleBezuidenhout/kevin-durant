@@ -281,3 +281,11 @@
 - [x] Ensure only "Admin 101" gets admin role
 - [x] Update Ben Plessis to regular user role in database
 - [x] Test admin access (Admin 101 should see admin dashboard, Ben Plessis should not) - 4 tests passing
+
+
+### Phase 32: Fix Re-run Button Visibility
+- [x] Update JobsList to show re-run button for ALL completed jobs with invalid leads
+- [x] Remove backend restriction (allow re-run for all modes)
+- [x] Keep smart re-run logic (quick→deep uses 16 additional patterns, deep→deep uses all 26)
+- [x] Make button text dynamic based on current mode
+- [x] Test re-run button appears and works correctly

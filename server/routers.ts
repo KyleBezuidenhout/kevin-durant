@@ -173,9 +173,7 @@ export const appRouter = router({
           throw new TRPCError({ code: 'NOT_FOUND', message: 'Job not found' });
         }
 
-        if (job.verificationMode !== 'quick') {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: 'Can only re-run Quick mode jobs' });
-        }
+        // Allow re-run for all jobs (Quick→Deep uses 16 additional patterns, Deep→Deep uses all 26)
 
         if (job.status !== 'completed') {
           throw new TRPCError({ code: 'BAD_REQUEST', message: 'Job must be completed first' });
