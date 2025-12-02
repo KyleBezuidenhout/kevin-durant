@@ -27,6 +27,7 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({
         filename: z.string().optional(),
+        verificationMode: z.enum(['quick', 'deep']).default('deep'),
         leads: z.array(z.object({
           firstName: z.string(),
           lastName: z.string(),
@@ -36,7 +37,7 @@ export const appRouter = router({
         })),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { leads, filename } = input;
+        const { leads, filename, verificationMode } = input;
         
         const apiKey = process.env.MAIL_TESTER_API_KEY;
         
@@ -48,7 +49,7 @@ export const appRouter = router({
         }
 
         // Create job
-        const jobId = await db.createJob(ctx.user.id, leads.length, filename);
+        const jobId = await db.createJob(ctx.user.id, leads.length, filename, verificationMode);
 
         // Store leads
         const leadsData = leads.map(lead => ({
@@ -62,7 +63,7 @@ export const appRouter = router({
         await db.createLeads(leadsData);
 
         // Start background processing
-        processJob(jobId, apiKey).catch(err => {
+        processJob(jobId, apiKey, verificationMode).catch(err => {
           console.error(`[Job ${jobId}] Processing error:`, err);
           db.updateJobProgress(jobId, { status: 'failed' });
         });

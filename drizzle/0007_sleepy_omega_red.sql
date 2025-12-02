@@ -1,0 +1,1 @@
+ALTER TABLE `jobs` ADD `verification_mode` enum('quick','deep') DEFAULT 'deep' NOT NULL;

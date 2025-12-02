@@ -9,7 +9,7 @@
  */
 
 import VerificationService from './verificationService';
-import { generateAllPermutations } from './permutationEngine';
+import { generateAllPermutations, generateCorePermutations } from './permutationEngine';
 import * as db from './db';
 
 interface ActiveJob {
@@ -21,8 +21,8 @@ export const activeJobs = new Map<number, ActiveJob>();
 
 const BATCH_SIZE = 165; // Ultimate plan rate limit with 5-request buffer
 
-export async function processJob(jobId: number, apiKey: string) {
-  console.log(`[Job ${jobId}] Starting processing...`);
+export async function processJob(jobId: number, apiKey: string, verificationMode: 'quick' | 'deep' = 'deep') {
+  console.log(`[Job ${jobId}] Starting processing with ${verificationMode} mode...`);
 
   // Mark job as active
   activeJobs.set(jobId, { status: 'processing', cancel: false });
@@ -48,12 +48,19 @@ export async function processJob(jobId: number, apiKey: string) {
     }> = [];
 
     for (const lead of leads) {
-      const permutations = generateAllPermutations({
-        firstName: lead.firstName,
-        lastName: lead.lastName,
-        companyWebsite: lead.companyWebsite,
-        companySize: lead.companySize || undefined,
-      });
+      const permutations = verificationMode === 'quick'
+        ? generateCorePermutations({
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            companyWebsite: lead.companyWebsite,
+            companySize: lead.companySize || undefined,
+          })
+        : generateAllPermutations({
+            firstName: lead.firstName,
+            lastName: lead.lastName,
+            companyWebsite: lead.companyWebsite,
+            companySize: lead.companySize || undefined,
+          });
 
       permutations.forEach(p => {
         allPermutations.push({

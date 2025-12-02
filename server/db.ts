@@ -90,7 +90,7 @@ export async function getUserByOpenId(openId: string) {
 
 // ==================== JOB MANAGEMENT ====================
 
-export async function createJob(userId: number, totalLeads: number, filename?: string) {
+export async function createJob(userId: number, totalLeads: number, filename?: string, verificationMode: 'quick' | 'deep' = 'deep') {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
@@ -98,6 +98,7 @@ export async function createJob(userId: number, totalLeads: number, filename?: s
     userId,
     totalLeads,
     filename: filename || null,
+    verificationMode,
     status: "pending",
   });
 

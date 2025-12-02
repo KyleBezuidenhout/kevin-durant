@@ -170,6 +170,7 @@ export default function Home() {
     lastName: number;
     companyWebsite: number;
     companySize?: number;
+    verificationMode: 'quick' | 'deep';
   }) => {
     setIsProcessing(true);
 
@@ -185,6 +186,7 @@ export default function Home() {
       createJobMutation.mutate({
         filename: csvFile?.name,
         leads,
+        verificationMode: mapping.verificationMode,
       });
     } catch (error: any) {
       toast.error(error.message);

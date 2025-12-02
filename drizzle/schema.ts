@@ -26,6 +26,7 @@ export const jobs = mysqlTable("jobs", {
   userId: int("userId").notNull(),
   filename: varchar("filename", { length: 500 }),
   status: mysqlEnum("status", ["pending", "processing", "completed", "failed", "cancelled"]).default("pending").notNull(),
+  verificationMode: mysqlEnum("verification_mode", ["quick", "deep"]).notNull().default("deep"),
   totalLeads: int("totalLeads").notNull().default(0),
   processedLeads: int("processedLeads").notNull().default(0),
   validCount: int("validCount").notNull().default(0),

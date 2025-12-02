@@ -202,3 +202,16 @@
 - [x] Remove hybrid approach (no longer try 10 first, then 16 if needed)
 - [x] Update job processor to verify all 26 permutations per lead
 - [ ] Expected: Increase hit rate from 50% to higher
+
+
+### Phase 24: Add Verification Mode Selection (Quick vs Deep)
+- [x] Add verificationMode field to jobs table schema ('quick' | 'deep')
+- [x] Update job creation UI with mode selection radio buttons
+- [x] Add mode descriptions: Quick (10 patterns, faster, ~50% hit rate) vs Deep (26 patterns, thorough, higher hit rate)
+- [x] Update job processor to use generateCorePermutations for 'quick' mode
+- [x] Update job processor to use generateAllPermutations for 'deep' mode
+- [x] Write unit tests for verification mode functionality (10 tests passing)
+- [ ] Test Quick Mode with sample CSV (10 patterns)
+- [ ] Test Deep Mode with sample CSV (26 patterns)
+- [ ] Verify Quick Mode is faster and cheaper
+- [ ] Verify Deep Mode has higher hit rate

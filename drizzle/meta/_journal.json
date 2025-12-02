@@ -50,6 +50,13 @@
       "when": 1764642803554,
       "tag": "0006_absurd_ironclad",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1764644769473,
+      "tag": "0007_sleepy_omega_red",
+      "breakpoints": true
     }
   ]
 }
