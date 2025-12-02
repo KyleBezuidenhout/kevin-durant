@@ -320,3 +320,23 @@
 - [x] Update loginByName to use sdk.createSessionToken instead of jwt.sign
 - [x] Test Admin 101 login (should have admin access) - Working ✓
 - [x] Test regular user login (should not have admin access) - Working ✓
+
+
+### Phase 36: Create Comprehensive README & Push to GitHub
+- [ ] Create detailed README.md covering:
+  - Project overview and purpose
+  - Complete architecture and data flow
+  - All 26 email permutation patterns with prevalence scores
+  - Database schema (all tables and relationships)
+  - API integration details (Mail Tester Ninja)
+  - Rate limiting and parallel processing logic
+  - Authentication system (name-based + Manus OAuth)
+  - Admin dashboard features
+  - Step-by-step user guide with screenshots
+  - Developer setup instructions
+  - Environment variables reference
+  - Troubleshooting guide
+- [ ] Initialize git repository
+- [ ] Create .gitignore file
+- [ ] Push to GitHub repository
+- [ ] Verify repository is accessible
